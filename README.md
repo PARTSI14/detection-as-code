@@ -51,7 +51,12 @@ sigma check --validation-config config/validation.yml --fail-on-issues rules/
 
 ## Validation policy
 
-All validators run, and the build fails on any issue, not just on errors. An exception must be added to [`config/validation.yml`](config/validation.yml) for one rule ID at a time, with a comment that explains why. There is one exception today: an escaped `\?` in the PHP2Shell upload rule, which is meant to match a literal `<?php`.
+All validators run, and the build fails on any issue, not just on errors. An exception must be added to [`config/validation.yml`](config/validation.yml) for one rule ID at a time, with a comment that explains why.
+
+Current exceptions:
+
+- An escaped `\?` in the PHP2Shell upload rule, which is meant to match a literal `<?php`.
+- The four ICS rules use **ATT&CK for ICS** tags (e.g. `attack.t0881`, `attack.inhibit-response-function`). pySigma's tag validator only knows Enterprise ATT&CK, so these tags were checked by hand against the ICS ATT&CK v20.1 data. Stage 4 will replace this with an automatic ICS tag check.
 
 ## Roadmap
 
