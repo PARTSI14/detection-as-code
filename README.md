@@ -8,10 +8,10 @@ One repository for all the Sigma rules from my detection engineering projects, r
 
 | Stage | What it does | Status |
 |---|---|---|
-| 1. Validate | `sigma check` with every validator turned on. Any error or issue fails the build | ✅ done |
+| 1. Validate | `sigma check` with every validator turned on (ATT&CK tags are checked in stage 4). Any error or issue fails the build | ✅ done |
 | 2. Convert | Every rule converted to Splunk SPL, Microsoft Sentinel KQL (ASIM) and Elastic Lucene (ECS). Report in the job summary, queries as a build artifact | ✅ done |
 | 3. Unit test | Each rule has sample logs that **must** trigger it and logs that **must not**. Rules are executed for real with the pySigma SQLite backend. A rule without tests fails the build | ✅ 37 / 37 rules, 149 cases |
-| 4. ATT&CK coverage | Navigator layer and coverage table generated from the rule tags | ⏳ planned |
+| 4. ATT&CK coverage | Every tag checked against ATT&CK v20.1 (Enterprise **and** ICS); Navigator layers and a coverage table per tactic generated on every commit | ✅ done |
 
 ## Rules
 
@@ -42,6 +42,7 @@ config/
 scripts/
   convert.py                 converts every rule and writes the report
   run_tests.py               runs every rule against its sample events
+  coverage.py                checks ATT&CK tags, builds Navigator layers
 tests/                       one test file per rule, same path as the rule
 .github/workflows/
   ci.yml                     the pipeline
@@ -56,6 +57,14 @@ sigma check --validation-config config/validation.yml --fail-on-issues rules/
 
 # Stage 3: unit tests (same environment as stage 1)
 python scripts/run_tests.py --require-all
+
+# Stage 4: ATT&CK coverage (needs the STIX data in build/attack-data/)
+mkdir -p build/attack-data
+for d in enterprise-attack ics-attack; do
+  curl -sSfL https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/$d/$d-20.1.json \
+       -o build/attack-data/$d-20.1.json
+done
+python scripts/coverage.py
 
 # Stage 2: convert (use a separate virtual environment, see below)
 pip install -r requirements-convert.txt
@@ -124,12 +133,29 @@ The runner converts each rule to SQL with the [pySigma SQLite backend](https://g
 
 The tests were checked by breaking rules on purpose: removing a filter, changing an HTTP method, tightening a domain, lowering a correlation threshold, widening a time window, counting the wrong field and widening a regular expression. Every change made the expected test fail, and a rule with a broken condition is reported as a failure instead of crashing the run.
 
+## ATT&CK coverage
+
+The `coverage` job downloads the official [ATT&CK STIX data](https://github.com/mitre-attack/attack-stix-data) for **v20.1** (pinned, cached between runs) and:
+
+1. **Checks every `attack.*` tag.** Unknown IDs, revoked or deprecated techniques (with the replacement, e.g. `t1086` → `t1059.001`) and tactics that no longer exist (e.g. `defense-evasion`, split into `stealth` and `defense-impairment` in recent versions) fail the build. It knows both Enterprise and ICS, so ICS tags such as `attack.t0881` are checked too.
+2. **Builds two ATT&CK Navigator layers** (`layer-enterprise.json`, `layer-ics.json`). The score of a technique is the number of rules that cover it, and the comment lists them.
+3. **Writes a coverage table per tactic** to the job summary.
+
+| Domain | Covered | Rules |
+|---|---|---|
+| Enterprise | 40 techniques and sub-techniques (35 distinct techniques) in all 13 tactics from Initial Access to Impact | 36 |
+| ICS | 6 techniques across Execution, Evasion, Command and Control, Inhibit Response Function and Impair Process Control | 4 |
+
+Download the layers: **Actions → latest run → Artifacts → `attack-coverage`**, then [ATT&CK Navigator](https://mitre-attack.github.io/attack-navigator/) → *Open Existing Layer* → *Upload from local*.
+
+The coverage numbers say which techniques have **a** rule, not that the technique is fully detected. Most rules target one campaign's specific behaviour.
+
 ## Validation policy
 
 All validators run, and the build fails on any issue, not just on errors. An exception must be added to [`config/validation.yml`](config/validation.yml) for one rule ID at a time, with a comment that explains why. Current exceptions:
 
 - An escaped `\?` in the PHP2Shell upload rule, which is meant to match a literal `<?php`.
-- The four ICS rules use **ATT&CK for ICS** tags (e.g. `attack.t0881`, `attack.inhibit-response-function`). pySigma's tag validator only knows Enterprise ATT&CK, so these tags were checked by hand against the ICS ATT&CK v20.1 data. Stage 4 will replace this with an automatic ICS tag check.
+- pySigma's `attacktag` validator is turned off. It only knows Enterprise ATT&CK and rejected the valid ICS tags of the four Sandworm rules. ATT&CK tags are checked by the `coverage` job instead, against both Enterprise and ICS. (Before stage 4 this was four hand-checked per-rule exceptions.)
 
 ## Roadmap
 
@@ -138,7 +164,7 @@ All validators run, and the build fails on any issue, not just on errors. An exc
 - [ ] Map the custom log sources (Zeek, vCenter, ESXi, web) for Sentinel KQL
 - [x] Unit tests for all 37 rules, mandatory for new rules (`--require-all`)
 - [ ] Fix the rule limits the tests found (and flip the `known_*` cases)
-- [ ] ATT&CK Navigator layer generated in CI
+- [x] ATT&CK tag check (Enterprise + ICS) and Navigator layers generated in CI
 - [ ] Port the KQL detections from [connectwise-m365-kql-detections](https://github.com/PARTSI14/connectwise-m365-kql-detections) to Sigma
 
 ## License

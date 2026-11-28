@@ -1,0 +1,13 @@
+# sigma check configuration
+# All validators run, except the ones listed below with the reason.
+validators:
+  - all
+  # ATT&CK tags are validated by scripts/coverage.py instead, against the
+  # official Enterprise AND ICS ATT&CK v20.1 data. pySigma's attacktag
+  # validator only knows Enterprise ATT&CK, so it rejects valid ICS tags
+  # (e.g. attack.t0881, attack.inhibit-response-function).
+  - -attacktag
+exclusions:
+  # php2shell_upload_filename_with_php_code: the "\?" is intentional.
+  # It matches a literal "<?php" / "<?=" in the upload filename, not a wildcard.
+  97da85a1-3cb9-4318-beb8-36e3e71eeab0: escaped_wildcard
