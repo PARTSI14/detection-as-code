@@ -1,0 +1,10 @@
+# Sandworm/Industroyer2: IEC-104 traffic from a host that is not a known SCADA server
+# Note: the allow-list (10.0.0.10, 10.0.0.11) is a placeholder for each site's SCADA servers.
+match:
+  - name: IEC-104 session from a workstation
+    event: {id.orig_h: 10.0.5.23, id.resp_h: 10.0.20.4, id.resp_p: 2404, proto: tcp}
+no_match:
+  - name: IEC-104 from the SCADA server
+    event: {id.orig_h: 10.0.0.10, id.resp_h: 10.0.20.4, id.resp_p: 2404, proto: tcp}
+  - name: other traffic from the same workstation
+    event: {id.orig_h: 10.0.5.23, id.resp_h: 10.0.20.4, id.resp_p: 443, proto: tcp}

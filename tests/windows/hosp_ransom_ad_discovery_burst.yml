@@ -1,0 +1,26 @@
+# Hospital ransomware: 4 or more AD discovery commands by one user within 15 minutes
+match:
+  - name: four discovery commands in five minutes
+    events:
+      - {timestamp: "2026-11-20T02:00:00Z", User: 'HOSP\svc_print', Image: 'C:\Windows\System32\nltest.exe', CommandLine: 'nltest /dclist:hosp.local'}
+      - {timestamp: "2026-11-20T02:01:00Z", User: 'HOSP\svc_print', Image: 'C:\Windows\System32\net.exe', CommandLine: 'net group "domain admins" /domain'}
+      - {timestamp: "2026-11-20T02:02:00Z", User: 'HOSP\svc_print', Image: 'C:\Windows\System32\nltest.exe', CommandLine: 'nltest /domain_trusts'}
+      - {timestamp: "2026-11-20T02:05:00Z", User: 'HOSP\svc_print', Image: 'C:\Temp\AdFind.exe', CommandLine: 'adfind.exe -f objectcategory=computer'}
+no_match:
+  - name: only three commands
+    events:
+      - {timestamp: "2026-11-20T02:00:00Z", User: 'HOSP\svc_print', Image: 'C:\Windows\System32\nltest.exe', CommandLine: 'nltest /dclist:hosp.local'}
+      - {timestamp: "2026-11-20T02:01:00Z", User: 'HOSP\svc_print', Image: 'C:\Windows\System32\net.exe', CommandLine: 'net group "domain admins" /domain'}
+      - {timestamp: "2026-11-20T02:02:00Z", User: 'HOSP\svc_print', Image: 'C:\Windows\System32\nltest.exe', CommandLine: 'nltest /domain_trusts'}
+  - name: four commands spread over two hours
+    events:
+      - {timestamp: "2026-11-20T02:00:00Z", User: 'HOSP\svc_print', Image: 'C:\Windows\System32\nltest.exe', CommandLine: 'nltest /dclist:hosp.local'}
+      - {timestamp: "2026-11-20T02:40:00Z", User: 'HOSP\svc_print', Image: 'C:\Windows\System32\net.exe', CommandLine: 'net group "domain admins" /domain'}
+      - {timestamp: "2026-11-20T03:20:00Z", User: 'HOSP\svc_print', Image: 'C:\Windows\System32\nltest.exe', CommandLine: 'nltest /domain_trusts'}
+      - {timestamp: "2026-11-20T04:00:00Z", User: 'HOSP\svc_print', Image: 'C:\Temp\AdFind.exe', CommandLine: 'adfind.exe -f objectcategory=computer'}
+  - name: four commands by four different users
+    events:
+      - {timestamp: "2026-11-20T02:00:00Z", User: 'HOSP\a', Image: 'C:\Windows\System32\nltest.exe', CommandLine: 'nltest /dclist:hosp.local'}
+      - {timestamp: "2026-11-20T02:01:00Z", User: 'HOSP\b', Image: 'C:\Windows\System32\net.exe', CommandLine: 'net group "domain admins" /domain'}
+      - {timestamp: "2026-11-20T02:02:00Z", User: 'HOSP\c', Image: 'C:\Windows\System32\nltest.exe', CommandLine: 'nltest /domain_trusts'}
+      - {timestamp: "2026-11-20T02:05:00Z", User: 'HOSP\d', Image: 'C:\Temp\AdFind.exe', CommandLine: 'adfind.exe -f objectcategory=computer'}

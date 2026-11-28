@@ -1,0 +1,15 @@
+# Hospital ransomware: LSASS memory dumped for credentials
+match:
+  - name: comsvcs MiniDump through rundll32
+    event: {Image: 'C:\Windows\System32\rundll32.exe', CommandLine: 'rundll32.exe C:\Windows\System32\comsvcs.dll, MiniDump 624 C:\ProgramData\l.dmp full'}
+  - name: procdump by process name
+    event: {Image: 'C:\Tools\procdump64.exe', CommandLine: 'procdump64.exe -accepteula -ma lsass.exe C:\ProgramData\l.dmp'}
+no_match:
+  - name: procdump of an application
+    event: {Image: 'C:\Tools\procdump64.exe', CommandLine: 'procdump64.exe -ma w3wp.exe C:\Dumps\w3wp.dmp'}
+  - name: rundll32 with another DLL
+    event: {Image: 'C:\Windows\System32\rundll32.exe', CommandLine: 'rundll32.exe shell32.dll,Control_RunDLL desk.cpl'}
+known_false_negative:
+  - name: procdump by PID
+    reason: "the procdump selection needs the word 'lsass' in the command line; dumping by PID (procdump -ma 624) is missed"
+    event: {Image: 'C:\Tools\procdump64.exe', CommandLine: 'procdump64.exe -accepteula -ma 624 C:\ProgramData\l.dmp'}

@@ -1,0 +1,13 @@
+# PHP2Shell: PHP code or a serialized object in a multipart filename
+match:
+  - name: PHP open tag in filename
+    event: {cs-method: POST, request_body: "Content-Disposition: form-data; name=\"f\"; filename=\"<?php system($_GET[c]); ?>.png\""}
+  - name: short echo tag in filename
+    event: {cs-method: POST, request_body: "Content-Disposition: form-data; name=\"f\"; filename=\"<?=`id`?>\""}
+  - name: serialized object in filename
+    event: {cs-method: POST, request_body: "Content-Disposition: form-data; name=\"f\"; filename=\"a|O:8:\"stdClass\":0:{}\""}
+no_match:
+  - name: normal upload
+    event: {cs-method: POST, request_body: "Content-Disposition: form-data; name=\"f\"; filename=\"invoice.pdf\""}
+  - name: PHP code in a GET query, not an upload
+    event: {cs-method: GET, request_body: "filename=\"<?php phpinfo(); ?>\""}

@@ -1,0 +1,9 @@
+# PHP2Shell: PHP memory exhaustion before any script line runs (request parsing)
+match:
+  - name: OOM in "Unknown on line 0"
+    event: {message: "PHP Fatal error:  Allowed memory size of 134217728 bytes exhausted (tried to allocate 65536 bytes) in Unknown on line 0"}
+no_match:
+  - name: OOM inside application code
+    event: {message: "PHP Fatal error:  Allowed memory size of 134217728 bytes exhausted (tried to allocate 20480 bytes) in /var/www/app/report.php on line 88"}
+  - name: other fatal error on line 0
+    event: {message: "PHP Fatal error:  Maximum execution time of 30 seconds exceeded in Unknown on line 0"}

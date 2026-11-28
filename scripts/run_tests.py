@@ -17,6 +17,10 @@ Test file format:
       - name: ...           # They document a limit of the rule. If one stops
         reason: ...         # matching, the test fails so the file gets updated.
         event: {...}
+    known_false_negative:   # attacks the rule misses today. Same idea: if the
+      - name: ...           # rule starts catching one, the test fails with a
+        reason: ...         # note to move it to match.
+        event: {...}
 
 Each case runs in its own in-memory SQLite database. The rule is converted
 with the pySigma SQLite backend and executed against a "logs" table built from
@@ -31,6 +35,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -44,7 +49,8 @@ RULES = ROOT / "rules"
 TESTS = ROOT / "tests"
 OUT = ROOT / "build"
 RAW = "_raw"
-EXPECTATIONS = {"match": True, "no_match": False, "known_false_positive": True}
+EXPECTATIONS = {"match": True, "no_match": False,
+                "known_false_positive": True, "known_false_negative": False}
 
 
 def events_of(case: dict) -> list[dict]:
@@ -66,7 +72,25 @@ def run_case(queries: list[str], events: list[dict]) -> bool:
         if extra not in columns:
             columns.append(extra)
 
+    # A field the rule checks but the events do not have is absent from the
+    # log, just like in a real SIEM: add it as an empty (NULL) column and retry.
+    for _ in range(50):
+        try:
+            return _execute(queries, events, columns)
+        except sqlite3.OperationalError as exc:
+            msg = str(exc)
+            if not msg.startswith("no such column: "):
+                raise
+            columns.append(msg.removeprefix("no such column: ").strip())
+    raise RuntimeError("too many missing columns")
+
+
+def _execute(queries: list[str], events: list[dict], columns: list[str]) -> bool:
     db = sqlite3.connect(":memory:")
+    # SQLite has no built-in REGEXP; "X REGEXP Y" calls regexp(Y, X).
+    db.create_function("REGEXP", 2,
+                       lambda pattern, value: value is not None and re.search(pattern, str(value)) is not None,
+                       deterministic=True)
     try:
         cols_sql = ", ".join(f'"{c}"' for c in columns)
         db.execute(f"CREATE TABLE logs ({cols_sql})")
@@ -98,8 +122,14 @@ def main() -> int:
         if not test_path.exists():
             untested.append(str(rel))
             continue
-        queries = backend.convert(SigmaCollection.from_yaml(rule_path.read_text()))
         spec = yaml.safe_load(test_path.read_text()) or {}
+        try:
+            queries = backend.convert(SigmaCollection.from_yaml(rule_path.read_text()))
+        except Exception as exc:  # noqa: BLE001 - a broken rule is a test failure, not a crash
+            counts["fail"] += 1
+            failures.append(f"{rel}: rule could not be converted to SQL: {str(exc).splitlines()[0]}")
+            rows.append((str(rel), {k: [0, 0] for k in EXPECTATIONS}))
+            continue
         per_kind = {k: [0, 0] for k in EXPECTATIONS}   # kind -> [passed, total]
         for kind, expected in EXPECTATIONS.items():
             for case in spec.get(kind, []) or []:
@@ -118,6 +148,8 @@ def main() -> int:
                                     f"got {'a match' if got else 'no match'}")
                     if kind == "known_false_positive" and got is False:
                         why += " (the false positive seems fixed: move this case to no_match)"
+                    if kind == "known_false_negative" and got is True:
+                        why += " (the rule now catches this: move this case to match)"
                     failures.append(f"{rel} [{kind}] {case.get('name', '?')}: {why}")
         rows.append((str(rel), per_kind))
 
@@ -126,8 +158,8 @@ def main() -> int:
     lines = ["# Unit test report", "",
              f"**{counts['pass']} passed, {counts['fail']} failed** across "
              f"{len(rows)} tested rules ({len(rows)} / {total_rules} rules have tests).", "",
-             "| Rule | Must match | Must not match | Known false positives |",
-             "|---|---|---|---|"]
+             "| Rule | Must match | Must not match | Known false positives | Known false negatives |",
+             "|---|---|---|---|---|"]
     for rel, pk in rows:
         cells = []
         for kind in EXPECTATIONS:

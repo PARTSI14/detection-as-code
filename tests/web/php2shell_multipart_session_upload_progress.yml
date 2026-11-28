@@ -1,0 +1,18 @@
+# PHP2Shell: multipart POST abusing PHP_SESSION_UPLOAD_PROGRESS
+match:
+  - name: upload-progress field with session cookie
+    event:
+      cs-method: POST
+      cs-content-type: "multipart/form-data; boundary=----x"
+      request_body: "------x\r\nContent-Disposition: form-data; name=\"PHP_SESSION_UPLOAD_PROGRESS\"\r\n\r\nabc\r\n PHPSESSID=deadbeef"
+no_match:
+  - name: normal file upload
+    event:
+      cs-method: POST
+      cs-content-type: "multipart/form-data; boundary=----x"
+      request_body: "------x\r\nContent-Disposition: form-data; name=\"avatar\"; filename=\"me.png\"\r\n PHPSESSID=deadbeef"
+  - name: same body sent as JSON
+    event:
+      cs-method: POST
+      cs-content-type: application/json
+      request_body: "{\"PHP_SESSION_UPLOAD_PROGRESS\": 1, \"PHPSESSID\": \"x\"}"

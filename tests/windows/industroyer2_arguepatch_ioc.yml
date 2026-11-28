@@ -1,0 +1,9 @@
+# Industroyer2/ARGUEPATCH: file names from the April 2022 attack (pure IOC rule)
+match:
+  - name: Industroyer2 sample name
+    event: {Image: 'C:\Dell\108_100.exe', CommandLine: 'C:\Dell\108_100.exe -t 2022-04-08'}
+  - name: CaddyWiper launcher name
+    event: {Image: 'C:\Windows\Temp\zrada.exe', CommandLine: 'zrada.exe'}
+no_match:
+  - name: similar numeric name
+    event: {Image: 'C:\Dell\108_1000.exe', CommandLine: '108_1000.exe'}

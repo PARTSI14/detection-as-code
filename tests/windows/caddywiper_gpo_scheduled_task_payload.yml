@@ -1,0 +1,27 @@
+# Sandworm/CaddyWiper: scheduled task (pushed by GPO) runs an unknown .exe straight from C:\Windows
+match:
+  - name: wiper dropped in C:\Windows and run by the Task Scheduler
+    event:
+      ParentImage: 'C:\Windows\System32\svchost.exe'
+      ParentCommandLine: 'C:\Windows\system32\svchost.exe -k netsvcs -p -s Schedule'
+      Image: 'C:\Windows\caddy.exe'
+      CommandLine: 'C:\Windows\caddy.exe'
+no_match:
+  - name: known Windows binary in the same folder
+    event:
+      ParentImage: 'C:\Windows\System32\svchost.exe'
+      ParentCommandLine: 'C:\Windows\system32\svchost.exe -k netsvcs -p -s Schedule'
+      Image: 'C:\Windows\explorer.exe'
+      CommandLine: 'C:\Windows\explorer.exe'
+  - name: scheduled task runs a binary from System32
+    event:
+      ParentImage: 'C:\Windows\System32\svchost.exe'
+      ParentCommandLine: 'C:\Windows\system32\svchost.exe -k netsvcs -p -s Schedule'
+      Image: 'C:\Windows\System32\defrag.exe'
+      CommandLine: 'C:\Windows\system32\defrag.exe -c -h -o'
+  - name: same binary started by a user, not the scheduler
+    event:
+      ParentImage: 'C:\Windows\explorer.exe'
+      ParentCommandLine: 'C:\Windows\Explorer.EXE'
+      Image: 'C:\Windows\caddy.exe'
+      CommandLine: 'C:\Windows\caddy.exe'

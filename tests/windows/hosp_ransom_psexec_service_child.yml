@@ -1,0 +1,11 @@
+# Hospital ransomware: PsExec service starts a shell or script host on the target
+match:
+  - name: PSEXESVC spawns cmd
+    event: {ParentImage: 'C:\Windows\PSEXESVC.exe', Image: 'C:\Windows\System32\cmd.exe', CommandLine: 'cmd.exe /c C:\ProgramData\enc.bat'}
+  - name: PSEXESVC spawns PowerShell
+    event: {ParentImage: 'C:\Windows\PSEXESVC.exe', Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', CommandLine: 'powershell -enc AAAA'}
+no_match:
+  - name: PSEXESVC runs an installer
+    event: {ParentImage: 'C:\Windows\PSEXESVC.exe', Image: 'C:\Windows\System32\msiexec.exe', CommandLine: 'msiexec /i \\sccm\agent.msi /qn'}
+  - name: cmd started by explorer
+    event: {ParentImage: 'C:\Windows\explorer.exe', Image: 'C:\Windows\System32\cmd.exe', CommandLine: 'cmd.exe'}

@@ -1,0 +1,21 @@
+# Sandworm: VBS script on a removable or ISO drive (not C:) starts a batch file
+match:
+  - name: VBS on a mounted ISO runs a .bat
+    event:
+      ParentImage: 'C:\Windows\System32\wscript.exe'
+      ParentCommandLine: '"C:\Windows\System32\WScript.exe" "E:\install.vbs"'
+      Image: 'C:\Windows\System32\cmd.exe'
+      CommandLine: 'cmd.exe /c E:\a.bat'
+no_match:
+  - name: VBS on the system drive
+    event:
+      ParentImage: 'C:\Windows\System32\wscript.exe'
+      ParentCommandLine: '"C:\Windows\System32\WScript.exe" "C:\Scripts\logon.vbs"'
+      Image: 'C:\Windows\System32\cmd.exe'
+      CommandLine: 'cmd.exe /c C:\Scripts\map.bat'
+  - name: VBS on a USB drive that does not run a batch file
+    event:
+      ParentImage: 'C:\Windows\System32\wscript.exe'
+      ParentCommandLine: '"C:\Windows\System32\WScript.exe" "F:\menu.vbs"'
+      Image: 'C:\Windows\System32\notepad.exe'
+      CommandLine: 'notepad.exe F:\readme.txt'

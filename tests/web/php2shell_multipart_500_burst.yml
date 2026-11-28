@@ -1,0 +1,22 @@
+# PHP2Shell: 2 or more POST requests answered with 500 from one client to one host within 1 minute
+match:
+  - name: two 500s within a minute
+    events:
+      - {timestamp: "2026-11-20T10:00:00Z", c-ip: 203.0.113.9, cs-host: shop.example, cs-method: POST, sc-status: 500}
+      - {timestamp: "2026-11-20T10:00:20Z", c-ip: 203.0.113.9, cs-host: shop.example, cs-method: POST, sc-status: 500}
+no_match:
+  - name: a single 500
+    events:
+      - {timestamp: "2026-11-20T10:00:00Z", c-ip: 203.0.113.9, cs-host: shop.example, cs-method: POST, sc-status: 500}
+  - name: two 500s more than a minute apart
+    events:
+      - {timestamp: "2026-11-20T10:00:00Z", c-ip: 203.0.113.9, cs-host: shop.example, cs-method: POST, sc-status: 500}
+      - {timestamp: "2026-11-20T10:05:00Z", c-ip: 203.0.113.9, cs-host: shop.example, cs-method: POST, sc-status: 500}
+  - name: two 500s from different clients
+    events:
+      - {timestamp: "2026-11-20T10:00:00Z", c-ip: 203.0.113.9, cs-host: shop.example, cs-method: POST, sc-status: 500}
+      - {timestamp: "2026-11-20T10:00:20Z", c-ip: 198.51.100.4, cs-host: shop.example, cs-method: POST, sc-status: 500}
+  - name: two successful POSTs
+    events:
+      - {timestamp: "2026-11-20T10:00:00Z", c-ip: 203.0.113.9, cs-host: shop.example, cs-method: POST, sc-status: 200}
+      - {timestamp: "2026-11-20T10:00:20Z", c-ip: 203.0.113.9, cs-host: shop.example, cs-method: POST, sc-status: 200}

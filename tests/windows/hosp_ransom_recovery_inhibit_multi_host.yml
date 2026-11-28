@@ -1,0 +1,18 @@
+# Hospital ransomware: shadow copies deleted on 3 or more hosts within 10 minutes
+match:
+  - name: three hosts in four minutes
+    events:
+      - {timestamp: "2026-11-20T03:00:00Z", Computer: WS-ER-01, Image: 'C:\Windows\System32\vssadmin.exe', CommandLine: 'vssadmin delete shadows /all /quiet'}
+      - {timestamp: "2026-11-20T03:02:00Z", Computer: WS-ER-02, Image: 'C:\Windows\System32\vssadmin.exe', CommandLine: 'vssadmin delete shadows /all /quiet'}
+      - {timestamp: "2026-11-20T03:04:00Z", Computer: SRV-PACS, Image: 'C:\Windows\System32\wbem\WMIC.exe', CommandLine: 'wmic shadowcopy delete'}
+no_match:
+  - name: same host three times
+    events:
+      - {timestamp: "2026-11-20T03:00:00Z", Computer: WS-ER-01, Image: 'C:\Windows\System32\vssadmin.exe', CommandLine: 'vssadmin delete shadows /all /quiet'}
+      - {timestamp: "2026-11-20T03:01:00Z", Computer: WS-ER-01, Image: 'C:\Windows\System32\vssadmin.exe', CommandLine: 'vssadmin delete shadows /all /quiet'}
+      - {timestamp: "2026-11-20T03:02:00Z", Computer: WS-ER-01, Image: 'C:\Windows\System32\vssadmin.exe', CommandLine: 'vssadmin delete shadows /all /quiet'}
+  - name: three hosts over an hour
+    events:
+      - {timestamp: "2026-11-20T03:00:00Z", Computer: WS-ER-01, Image: 'C:\Windows\System32\vssadmin.exe', CommandLine: 'vssadmin delete shadows /all /quiet'}
+      - {timestamp: "2026-11-20T03:30:00Z", Computer: WS-ER-02, Image: 'C:\Windows\System32\vssadmin.exe', CommandLine: 'vssadmin delete shadows /all /quiet'}
+      - {timestamp: "2026-11-20T04:00:00Z", Computer: SRV-PACS, Image: 'C:\Windows\System32\vssadmin.exe', CommandLine: 'vssadmin delete shadows /all /quiet'}

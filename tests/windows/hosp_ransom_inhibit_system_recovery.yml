@@ -1,0 +1,15 @@
+# Hospital ransomware: shadow copies, backups or recovery options removed
+match:
+  - name: vssadmin deletes shadows
+    event: {Image: 'C:\Windows\System32\vssadmin.exe', CommandLine: 'vssadmin.exe delete shadows /all /quiet'}
+  - name: wmic deletes shadow copies
+    event: {Image: 'C:\Windows\System32\wbem\WMIC.exe', CommandLine: 'wmic shadowcopy delete'}
+  - name: bcdedit turns off recovery
+    event: {Image: 'C:\Windows\System32\bcdedit.exe', CommandLine: 'bcdedit /set {default} recoveryenabled No'}
+  - name: wbadmin deletes the backup catalog
+    event: {Image: 'C:\Windows\System32\wbadmin.exe', CommandLine: 'wbadmin delete catalog -quiet'}
+no_match:
+  - name: vssadmin lists shadows
+    event: {Image: 'C:\Windows\System32\vssadmin.exe', CommandLine: 'vssadmin.exe list shadows'}
+  - name: bcdedit read-only
+    event: {Image: 'C:\Windows\System32\bcdedit.exe', CommandLine: 'bcdedit /enum'}

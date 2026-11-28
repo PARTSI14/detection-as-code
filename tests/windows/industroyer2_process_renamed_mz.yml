@@ -1,0 +1,9 @@
+# Industroyer2: executable written with a .exe.MZ extension (renamed payload)
+match:
+  - name: payload dropped as .exe.MZ
+    event: {TargetFilename: 'C:\Dell\108_100.exe.MZ', Image: 'C:\Windows\System32\cmd.exe'}
+no_match:
+  - name: normal executable
+    event: {TargetFilename: 'C:\Program Files\App\app.exe', Image: 'C:\Windows\System32\msiexec.exe'}
+  - name: file that only contains MZ in the name
+    event: {TargetFilename: 'C:\Users\op\Documents\MZ_report.exe.txt', Image: 'C:\Windows\explorer.exe'}

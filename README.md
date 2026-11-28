@@ -10,7 +10,7 @@ One repository for all the Sigma rules from my detection engineering projects, r
 |---|---|---|
 | 1. Validate | `sigma check` with every validator turned on. Any error or issue fails the build | ✅ done |
 | 2. Convert | Every rule converted to Splunk SPL, Microsoft Sentinel KQL (ASIM) and Elastic Lucene (ECS). Report in the job summary, queries as a build artifact | ✅ done |
-| 3. Unit test | Each rule has sample logs that **must** trigger it and logs that **must not**. Rules are executed for real with the pySigma SQLite backend | 🔄 13 / 37 rules |
+| 3. Unit test | Each rule has sample logs that **must** trigger it and logs that **must not**. Rules are executed for real with the pySigma SQLite backend. A rule without tests fails the build | ✅ 37 / 37 rules, 149 cases |
 | 4. ATT&CK coverage | Navigator layer and coverage table generated from the rule tags | ⏳ planned |
 
 ## Rules
@@ -55,7 +55,7 @@ pip install -r requirements.txt
 sigma check --validation-config config/validation.yml --fail-on-issues rules/
 
 # Stage 3: unit tests (same environment as stage 1)
-python scripts/run_tests.py
+python scripts/run_tests.py --require-all
 
 # Stage 2: convert (use a separate virtual environment, see below)
 pip install -r requirements-convert.txt
@@ -97,11 +97,17 @@ known_false_positive:     # triggers today but should not: a documented limit
   - name: host suffix match is too loose
     reason: "endswith 'slack.com' also matches notslack.com"
     event: {cs-host: notslack.com, c-uri: "https://notslack.com/api/conversations.history"}
+known_false_negative:     # an attack the rule misses today: a documented gap
+  - name: procdump by PID
+    reason: "needs the word 'lsass' in the command line"
+    event: {Image: 'C:\Tools\procdump64.exe', CommandLine: 'procdump64.exe -ma 624 out.dmp'}
 ```
 
-The runner converts each rule to SQL with the [pySigma SQLite backend](https://github.com/SigmaHQ/pySigma-backend-sqlite), loads the case's events into an in-memory SQLite table and executes the query. So the test exercises the real rule logic, including correlation rules. Fieldless keyword rules (ESXi `shell.log`, vCenter SSO) match against the event's `message` field.
+Correlation rules are tested with several timed events, for example four AD discovery commands by one user within 15 minutes (must match) against three commands, four commands over two hours, or four commands by four users (must not match).
 
-`known_false_positive` cases keep rule limits visible. If someone fixes the rule, that case stops matching and the test fails with a note to move it to `no_match`, so the documentation cannot go stale.
+The runner converts each rule to SQL with the [pySigma SQLite backend](https://github.com/SigmaHQ/pySigma-backend-sqlite), loads the case's events into an in-memory SQLite table and executes the query. So the test exercises the real rule logic, including correlation rules and regular expressions. Fieldless keyword rules (ESXi `shell.log`, vCenter SSO) match against the event's `message` field. A field the rule checks but the event does not have is treated as absent, as in a real SIEM.
+
+`known_false_positive` and `known_false_negative` cases keep rule limits visible. If someone fixes the rule, the case flips and the test fails with a note to move it to `no_match` or `match`, so the documentation cannot go stale.
 
 **Found by the tests so far**
 
@@ -110,8 +116,13 @@ The runner converts each rule to SQL with the [pySigma SQLite backend](https://g
 | `proxy_slack_api_from_server` | `endswith: 'slack.com'` also matches look-alike domains (`notslack.com`). Changing it to `'.slack.com'` breaks detection of calls to the bare `slack.com` host, which the tests also caught. The fix needs both conditions. |
 | `esxi_shell_ssh_key_or_vmfs_staging` | `'/.a'` matches any dot-folder starting with `a` on a datastore (e.g. `.archive`). |
 | `linux_nmap_vmware_management_ports` | Port numbers are plain substrings, so `2012` also matches inside paths or other numbers. |
+| `hosp_ransom_stop_backup_av_db_services` | `config` plus `sql` also matches routine service configuration (`sc config MSSQLSERVER start= auto`). |
+| `hosp_ransom_lsass_dump` | **Missed attack:** procdump by PID (`procdump -ma 624`) has no `lsass` in the command line. |
+| `linux_disk_wipe_or_sysrq_reboot` | **Missed attack:** `dd` from `/dev/zero` or `/dev/urandom` over a disk; the rule only looks for `/dev/random`. |
 
-The runner was checked by breaking rules on purpose (removing a filter, changing a method, tightening a domain): every change made the expected tests fail.
+`zeek_iec104_from_unexpected_host` uses placeholder SCADA server addresses (`10.0.0.10`, `10.0.0.11`). Replace them with your own before deployment.
+
+The tests were checked by breaking rules on purpose: removing a filter, changing an HTTP method, tightening a domain, lowering a correlation threshold, widening a time window, counting the wrong field and widening a regular expression. Every change made the expected test fail, and a rule with a broken condition is reported as a failure instead of crashing the run.
 
 ## Validation policy
 
@@ -125,8 +136,8 @@ All validators run, and the build fails on any issue, not just on errors. An exc
 - [x] Collect rules and validate them in CI
 - [x] Convert to SPL, KQL and Elastic, and publish the output as build artifacts
 - [ ] Map the custom log sources (Zeek, vCenter, ESXi, web) for Sentinel KQL
-- [x] Unit test runner and tests for the 13 vCenter rules
-- [ ] Tests for the remaining 24 rules, then make tests mandatory (`--require-all`)
+- [x] Unit tests for all 37 rules, mandatory for new rules (`--require-all`)
+- [ ] Fix the rule limits the tests found (and flip the `known_*` cases)
 - [ ] ATT&CK Navigator layer generated in CI
 - [ ] Port the KQL detections from [connectwise-m365-kql-detections](https://github.com/PARTSI14/connectwise-m365-kql-detections) to Sigma
 

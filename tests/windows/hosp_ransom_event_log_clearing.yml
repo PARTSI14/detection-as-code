@@ -1,0 +1,11 @@
+# Hospital ransomware: Windows event logs cleared
+match:
+  - name: wevtutil clears Security
+    event: {Image: 'C:\Windows\System32\wevtutil.exe', CommandLine: 'wevtutil.exe cl Security'}
+  - name: PowerShell clears logs
+    event: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', CommandLine: 'powershell -c "Clear-EventLog -LogName Application,System"'}
+no_match:
+  - name: wevtutil exports a log
+    event: {Image: 'C:\Windows\System32\wevtutil.exe', CommandLine: 'wevtutil.exe epl Security C:\IR\sec.evtx'}
+  - name: PowerShell reads logs
+    event: {Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', CommandLine: 'powershell -c "Get-EventLog -LogName System -Newest 50"'}

@@ -1,0 +1,11 @@
+# Sandworm: SSH on the unusual ports used during the 2022 grid attack
+match:
+  - name: connection to port 24687
+    event: {id.orig_h: 10.0.5.23, id.resp_h: 10.0.30.7, id.resp_p: 24687, proto: tcp}
+  - name: connection to port 522
+    event: {id.orig_h: 10.0.5.23, id.resp_h: 10.0.30.7, id.resp_p: 522, proto: tcp}
+no_match:
+  - name: standard SSH
+    event: {id.orig_h: 10.0.5.23, id.resp_h: 10.0.30.7, id.resp_p: 22, proto: tcp}
+  - name: nearby port number
+    event: {id.orig_h: 10.0.5.23, id.resp_h: 10.0.30.7, id.resp_p: 2469, proto: tcp}

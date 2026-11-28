@@ -1,0 +1,9 @@
+# Sandworm 2022: MicroSCADA scilc.exe runs a SCIL program (-do) to send commands to substations
+match:
+  - name: scilc runs a SCIL file
+    event: {Image: 'C:\sc\prog\exec\scilc.exe', CommandLine: 'C:\sc\prog\exec\scilc.exe -do pack\s1.txt'}
+no_match:
+  - name: scilc without -do
+    event: {Image: 'C:\sc\prog\exec\scilc.exe', CommandLine: 'C:\sc\prog\exec\scilc.exe -version'}
+  - name: other binary with -do
+    event: {Image: 'C:\Tools\backup.exe', CommandLine: 'backup.exe -do full'}

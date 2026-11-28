@@ -1,0 +1,13 @@
+# Hospital ransomware: rclone used to copy data to cloud storage
+match:
+  - name: rclone by name
+    event: {Image: 'C:\ProgramData\rclone.exe', CommandLine: 'rclone.exe copy \\fs01\patients mega:loot'}
+  - name: renamed rclone found by PE metadata
+    event: {Image: 'C:\ProgramData\svchost.exe', OriginalFileName: rclone.exe, CommandLine: 'svchost.exe copy D:\ mega:x'}
+  - name: unknown binary with rclone-style flags
+    event: {Image: 'C:\Users\Public\up.exe', CommandLine: 'up.exe copy D:\HR remote:hr --transfers 16 --ignore-existing'}
+no_match:
+  - name: robocopy to a backup share
+    event: {Image: 'C:\Windows\System32\Robocopy.exe', CommandLine: 'robocopy D:\HR \\backup01\hr /MIR'}
+  - name: copy command without rclone flags
+    event: {Image: 'C:\Windows\System32\cmd.exe', CommandLine: 'cmd /c copy report.pdf \\fs01\share\ '}
