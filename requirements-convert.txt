@@ -1,0 +1,9 @@
+# Conversion toolchain, pinned separately from validation.
+# The Elastic and Kusto backends still require pySigma 1.x, while the
+# validation job uses sigma-cli 4 / pySigma 2 for the newest validators.
+pySigma==1.5.1
+sigma-cli==3.1.0
+pySigma-backend-splunk==2.1.0
+pySigma-backend-kusto==1.0.1
+pySigma-backend-elasticsearch==2.1.1
+PyYAML>=6
