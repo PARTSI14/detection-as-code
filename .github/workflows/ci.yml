@@ -30,8 +30,8 @@ jobs:
       - name: Validate rules (fail on any error or issue)
         run: sigma check --validation-config config/validation.yml --fail-on-issues rules/
 
-  convert:
-    name: Convert to SPL, KQL and Elastic
+  test:
+    name: Unit-test rules against sample logs
     needs: validate
     runs-on: ubuntu-latest
     steps:
@@ -43,18 +43,13 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements-convert.txt
+          cache-dependency-path: requirements.txt
 
-      - name: Install conversion toolchain
-        run: pip install -r requirements-convert.txt
+      - name: Install toolchain
+        run: pip install -r requirements.txt
 
-      - name: Convert rules and write report
-        run: python scripts/convert.py
+      - name: Run unit tests
+        run: python scripts/run_tests.py
 
-      - name: Upload queries and report
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: converted-queries
-          path: build/
-          if-no-files-found: error
+  convert:
+    name:
