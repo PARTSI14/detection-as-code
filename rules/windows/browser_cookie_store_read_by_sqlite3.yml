@@ -1,0 +1,35 @@
+title: Windows - sqlite3 Reads Browser Cookie or Login Stores
+id: 0ab597b4-5328-4ee6-b8dc-930e624fd094
+status: experimental
+description: |
+  Detects a sqlite3 binary opening Chrome, Edge or Opera profile databases (Cookies, Login Data).
+  SCKit copied sqlite3.exe to read .ASPXAUTH cookies and reuse a technician's ScreenConnect console session.
+  Generic: also catches other cookie and credential stealers that use sqlite3.
+references:
+  - https://threatdefence.com/article/connectwise-screenconnect-rmm-plus-extension-msp-attack-hunting
+  - https://fieldeffect.com/blog/sckit-campaign-targets-msp-screenconnect-environments
+author: Stelios Partsinevelos
+date: 2026-11-28
+tags:
+  - attack.credential-access
+  - attack.t1539
+  - attack.t1555.003
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_tool:
+    Image|endswith: '\sqlite3.exe'
+  selection_profile:
+    CommandLine|contains:
+      - '\Google\Chrome\User Data'
+      - '\Microsoft\Edge\User Data'
+      - '\Opera Software\'
+  selection_store:
+    CommandLine|contains:
+      - 'Cookies'
+      - 'Login Data'
+  condition: all of selection_*
+falsepositives:
+  - Developers or forensic analysts inspecting browser databases
+level: high

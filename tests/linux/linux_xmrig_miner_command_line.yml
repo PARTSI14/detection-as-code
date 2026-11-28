@@ -1,0 +1,17 @@
+# XMRig miner command line (N-central campaign markers and generic options)
+match:
+  - name: campaign miner with rig id and donate level
+    event: {Image: /tmp/.xvd/xvd, CommandLine: "/tmp/.xvd/xvd -o 139.99.69.109:10128 --rig-id nc_7 --donate-level 1 --threads 2"}
+  - name: plain xmrig binary
+    event: {Image: /opt/xmrig/xmrig, CommandLine: "/opt/xmrig/xmrig"}
+  - name: stratum pool URL
+    event: {Image: /usr/local/bin/kworkerd, CommandLine: "kworkerd -o stratum+tcp://pool.example:3333 -u wallet"}
+no_match:
+  - name: normal service
+    event: {Image: /usr/sbin/nginx, CommandLine: "nginx -g daemon off;"}
+  - name: binary whose name only contains xmrig
+    event: {Image: /usr/bin/xmrig-monitor-docs, CommandLine: "xmrig-monitor-docs --help"}
+known_false_negative:
+  - name: renamed miner reading all options from a config file
+    reason: "With every option in config.json and a renamed binary, the command line has nothing to match. The persistence and network IOC rules still apply."
+    event: {Image: /var/tmp/.cache/sysupd, CommandLine: "/var/tmp/.cache/sysupd -c /var/tmp/.cache/config.json"}

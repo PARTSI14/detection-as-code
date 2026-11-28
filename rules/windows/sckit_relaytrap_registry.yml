@@ -1,0 +1,35 @@
+title: SCKit - RelayTrap Run Key or Defender Exclusion for Remote-Access Paths
+id: 36d12e0e-f52e-4119-a864-ff8ec394b4f9
+status: experimental
+description: |
+  Detects two registry changes made by the SCKit kit: the RelayTrapLiteAlert Run key value, and Microsoft
+  Defender path exclusions for RelayTrap, ScreenConnect install folders (ConnectWiseControl_, CWInstall_)
+  or C:\Windows\Temp, which keep the rogue client and loader from being scanned.
+references:
+  - https://threatdefence.com/article/connectwise-screenconnect-rmm-plus-extension-msp-attack-hunting
+  - https://fieldeffect.com/blog/sckit-campaign-targets-msp-screenconnect-environments
+author: Stelios Partsinevelos
+date: 2026-11-28
+tags:
+  - attack.persistence
+  - attack.t1547.001
+  - attack.defense-impairment
+  - attack.t1685
+logsource:
+  category: registry_set
+  product: windows
+detection:
+  selection_runkey:
+    TargetObject|endswith: '\RelayTrapLiteAlert'
+  selection_exclusion_key:
+    TargetObject|contains: '\Windows Defender\Exclusions\Paths\'
+  selection_exclusion_path:
+    TargetObject|contains:
+      - 'RelayTrap'
+      - 'ConnectWiseControl_'
+      - 'CWInstall_'
+      - '\Windows\Temp'
+  condition: selection_runkey or (selection_exclusion_key and selection_exclusion_path)
+falsepositives:
+  - Administrators excluding Windows Temp from scanning (poor practice, worth reviewing anyway)
+level: high

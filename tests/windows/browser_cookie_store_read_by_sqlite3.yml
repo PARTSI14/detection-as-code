@@ -1,0 +1,11 @@
+# sqlite3 reading browser cookie or login stores
+match:
+  - name: Edge cookies for the ScreenConnect console session
+    event: {Image: 'C:\Users\Public\sqlite3.exe', CommandLine: 'sqlite3.exe "C:\Users\tech\AppData\Local\Microsoft\Edge\User Data\Default\Network\Cookies" "select * from cookies where name=''.ASPXAUTH''"'}
+  - name: Chrome saved logins
+    event: {Image: 'C:\Windows\Temp\sqlite3.exe', CommandLine: 'sqlite3.exe "C:\Users\tech\AppData\Local\Google\Chrome\User Data\Default\Login Data" .dump'}
+no_match:
+  - name: developer opens an application database
+    event: {Image: 'C:\Tools\sqlite3.exe', CommandLine: 'sqlite3.exe C:\Projects\app\data.db'}
+  - name: browser history, not cookies or logins
+    event: {Image: 'C:\Tools\sqlite3.exe', CommandLine: 'sqlite3.exe "C:\Users\tech\AppData\Local\Google\Chrome\User Data\Default\History"'}

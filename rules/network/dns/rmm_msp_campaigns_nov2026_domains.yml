@@ -1,0 +1,28 @@
+title: RMM Attacks on MSPs (Nov 2026) - DNS Query for Reported SCKit Domains
+id: c5bcfad3-8a02-46ba-a1ae-e33a0e3cbaa9
+status: experimental
+description: |
+  IOC rule. Detects DNS lookups of domains reported for SCKit loader delivery, rogue client hosting and C2
+  in the November 2026 ScreenConnect campaign.
+references:
+  - https://threatdefence.com/article/connectwise-screenconnect-rmm-plus-extension-msp-attack-hunting
+  - https://fieldeffect.com/blog/sckit-campaign-targets-msp-screenconnect-environments
+author: Stelios Partsinevelos
+date: 2026-11-28
+tags:
+  - attack.command-and-control
+  - attack.t1071.001
+logsource:
+  category: dns
+detection:
+  selection:
+    query|endswith:
+      - 'ns.mo7sen.dev'
+      - 'sc.payproofkit.com'
+      - 'cdn007-digitaldownloads.com'
+      - 'newnewnew.gotdns.org'
+      - 'soxnewwork.homedns.org'
+  condition: selection
+falsepositives:
+  - None expected
+level: high

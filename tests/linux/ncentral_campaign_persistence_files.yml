@@ -1,0 +1,13 @@
+# N-central campaign persistence and staging files
+match:
+  - name: systemd unit
+    event: {TargetFilename: /etc/systemd/system/xvd.service, Image: /usr/bin/cp}
+  - name: cron file
+    event: {TargetFilename: /etc/cron.d/xvd, Image: /usr/bin/tee}
+  - name: hidden miner folder in /var/tmp
+    event: {TargetFilename: /var/tmp/.xvd/config.json, Image: /usr/bin/tar}
+no_match:
+  - name: unrelated systemd unit
+    event: {TargetFilename: /etc/systemd/system/nginx.service, Image: /usr/bin/cp}
+  - name: hidden folder with a different name
+    event: {TargetFilename: /tmp/.X11-unix/X0, Image: /usr/bin/Xorg}

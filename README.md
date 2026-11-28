@@ -10,12 +10,18 @@ One repository for all the Sigma rules from my detection engineering projects, r
 |---|---|---|
 | 1. Validate | `sigma check` with every validator turned on (ATT&CK tags are checked in stage 4). Any error or issue fails the build | ✅ done |
 | 2. Convert | Every rule converted to Splunk SPL, Microsoft Sentinel KQL (ASIM) and Elastic Lucene (ECS). Report in the job summary, queries as a build artifact | ✅ done |
-| 3. Unit test | Each rule has sample logs that **must** trigger it and logs that **must not**. Rules are executed for real with the pySigma SQLite backend. A rule without tests fails the build | ✅ 37 / 37 rules, 158 cases |
+| 3. Unit test | Each rule has sample logs that **must** trigger it and logs that **must not**. Rules are executed for real with the pySigma SQLite backend. A rule without tests fails the build | ✅ 49 / 49 rules, 215 cases |
 | 4. ATT&CK coverage | Every tag checked against ATT&CK v20.1 (Enterprise **and** ICS); Navigator layers and a coverage table per tactic generated on every commit | ✅ done |
+
+## Latest: RMM attacks on MSPs (November 2026)
+
+In the same week, attackers went after **N-able N-central** (4EverAble2Shell, unauthenticated root, XMRig on 21 servers) and **ConnectWise ScreenConnect** (SCKit, rogue clients pushed through RMM+ extensions to about 400 partner environments). **12 new rules** were added about two weeks after the first reports, each with unit tests from day one and converted to Splunk, Sentinel and Elastic by the same pipeline.
+
+➡️ **[Case notes, rules and known limits](docs/rmm-attacks-on-msps-2026-11.md)**
 
 ## Rules
 
-40 rules (37 files, 3 with correlation rules) collected from these projects:
+52 rules (49 files, 3 with correlation rules) from these sources:
 
 | Project | Rules | Platforms |
 |---|---|---|
@@ -23,19 +29,24 @@ One repository for all the Sigma rules from my detection engineering projects, r
 | [hospital-ransomware-nis2-playbook](https://github.com/PARTSI14/hospital-ransomware-nis2-playbook) | 9 | Windows |
 | [sandworm-ukraine-grid-ics-attacks](https://github.com/PARTSI14/sandworm-ukraine-grid-ics-attacks) | 9 | Windows, Linux, Zeek (IEC-104) |
 | [php2shell-detection-engineering](https://github.com/PARTSI14/php2shell-detection-engineering) | 6 | Web server, WAF, PHP, Linux |
+| [RMM attacks on MSPs, Nov 2026](docs/rmm-attacks-on-msps-2026-11.md) (written in this repository) | 12 | Linux, Windows, web server, WAF, firewall, DNS |
 
-Each rule keeps a link to its source project in `references`.
+Each rule keeps a link to its source project or reports in `references`.
 
 ## Layout
 
 ```
 rules/
-  linux/          10 rules  (process_creation)
-  windows/        15 rules  (process_creation, file_event)
-  vmware/          3 rules  (vCenter SSO, VAMI, ESXi shell)
-  web/             5 rules  (webserver, WAF, Apache, PHP)
-  network/zeek/    3 rules
-  network/proxy/   1 rule
+  linux/            13 rules  (process_creation, file_event)
+  windows/          20 rules  (process_creation, file_event, registry_set, Security log)
+  vmware/            3 rules  (vCenter SSO, VAMI, ESXi shell)
+  web/               7 rules  (webserver, WAF, Apache, PHP)
+  network/zeek/      3 rules
+  network/proxy/     1 rule
+  network/firewall/  1 rule
+  network/dns/       1 rule
+docs/
+  rmm-attacks-on-msps-2026-11.md   case notes for the November 2026 RMM rules
 config/
   validation.yml             validator settings and documented exclusions
   conversion-expected.yml    which targets each rule must keep converting to
@@ -75,9 +86,9 @@ python scripts/convert.py      # queries in build/queries/, report in build/conv
 
 | Target | Converted | Notes |
 |---|---|---|
-| Splunk SPL | 37 / 37 | Includes the 3 correlation rules |
-| Elastic Lucene (ECS) | 34 / 37 | The Lucene backend does not support correlation rules |
-| Sentinel KQL (ASIM) | 23 / 37 | ASIM has no table for Zeek, vCenter/ESXi, Apache or PHP logs, and the backend does not support correlation rules |
+| Splunk SPL | 49 / 49 | Includes the 3 correlation rules |
+| Elastic Lucene (ECS) | 46 / 49 | The Lucene backend does not support correlation rules |
+| Sentinel KQL (ASIM) | 30 / 49 | ASIM has no table for Zeek, vCenter/ESXi, Apache, PHP, WAF bodies, Sigma firewall/DNS fields or Security 4698, and the backend does not support correlation rules |
 
 Download the queries from the latest run: **Actions → latest run → Artifacts → `converted-queries`**. The per-rule matrix is in the run's job summary.
 
@@ -149,7 +160,7 @@ The `coverage` job downloads the official [ATT&CK STIX data](https://github.com/
 
 | Domain | Covered | Rules |
 |---|---|---|
-| Enterprise | 40 techniques and sub-techniques (35 distinct techniques) in all 13 tactics from Initial Access to Impact | 36 |
+| Enterprise | 51 techniques and sub-techniques (45 distinct techniques) in all 13 tactics from Initial Access to Impact | 48 |
 | ICS | 6 techniques across Execution, Evasion, Command and Control, Inhibit Response Function and Impair Process Control | 4 |
 
 Download the layers: **Actions → latest run → Artifacts → `attack-coverage`**, then [ATT&CK Navigator](https://mitre-attack.github.io/attack-navigator/) → *Open Existing Layer* → *Upload from local*.

@@ -1,0 +1,13 @@
+# Connections to reported attacker infrastructure (IOC rule)
+match:
+  - name: N-central payload staging
+    event: {src_ip: 10.0.9.5, dst_ip: 157.20.241.16, dst_port: 8080}
+  - name: SCKit rogue relay
+    event: {src_ip: 10.0.3.44, dst_ip: 185.99.255.28, dst_port: 8041}
+  - name: mining pool
+    event: {src_ip: 10.0.9.5, dst_ip: 139.99.69.109, dst_port: 10128}
+no_match:
+  - name: normal outbound HTTPS
+    event: {src_ip: 10.0.3.44, dst_ip: 52.97.1.10, dst_port: 443}
+  - name: address that only starts with a listed one
+    event: {src_ip: 10.0.3.44, dst_ip: 185.99.255.2, dst_port: 443}

@@ -1,0 +1,26 @@
+title: N-able N-central - Scripted SOAP Request to the Legacy API Endpoint
+id: 2eef46bf-74dd-4c9c-b16b-14aadb0e9394
+status: experimental
+description: |
+  Detects POST requests to the N-central Legacy API SOAP endpoint (/dms/services/ServerUI) sent by a
+  Python requests client. The 4EverAble2Shell exploit used "python-requests/2.31.0", and the chain needs the
+  Legacy API enabled and reachable. N-able advises disabling the Legacy API or removing internet exposure.
+references:
+  - https://www.hivepro.com/threat-advisory/n-able-n-central-exploit-chains-give-attackers-root-and-system-access
+  - https://socradar.io/blog/4everable2shell-at-a-glance/
+author: Stelios Partsinevelos
+date: 2026-11-28
+tags:
+  - attack.initial-access
+  - attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-method: 'POST'
+    cs-uri-stem: '/dms/services/ServerUI'
+    cs-user-agent|startswith: 'python-requests'
+  condition: selection
+falsepositives:
+  - In-house automation that calls the N-central Legacy API with Python (document it and allow-list its source address)
+level: high

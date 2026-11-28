@@ -1,0 +1,39 @@
+title: ScreenConnect - Client Service Starts a Download Tool
+id: 8b0d211c-bfc3-4462-8568-bf824bf855d9
+status: experimental
+description: |
+  Detects the ScreenConnect client service starting curl, bitsadmin or certutil, or PowerShell download
+  cmdlets. In the November 2026 RMM+ extension abuse, commands pushed through ScreenConnect fetched the
+  SCKit loader and rogue client installers. Technicians also download tools this way, so treat a hit as a
+  lead and check who started the session.
+references:
+  - https://threatdefence.com/article/connectwise-screenconnect-rmm-plus-extension-msp-attack-hunting
+  - https://fieldeffect.com/blog/sckit-campaign-targets-msp-screenconnect-environments
+author: Stelios Partsinevelos
+date: 2026-11-28
+tags:
+  - attack.command-and-control
+  - attack.t1105
+  - attack.execution
+  - attack.t1072
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_parent:
+    ParentImage|endswith: '\ScreenConnect.ClientService.exe'
+  selection_tool:
+    Image|endswith:
+      - '\curl.exe'
+      - '\bitsadmin.exe'
+      - '\certutil.exe'
+  selection_ps:
+    CommandLine|contains:
+      - 'Invoke-WebRequest'
+      - 'DownloadString'
+      - 'DownloadFile'
+      - 'Start-BitsTransfer'
+  condition: selection_parent and (selection_tool or selection_ps)
+falsepositives:
+  - Technicians downloading tools during a legitimate remote session
+level: medium

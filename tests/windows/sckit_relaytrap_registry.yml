@@ -1,0 +1,13 @@
+# SCKit registry changes: RelayTrap Run key and Defender path exclusions
+match:
+  - name: RelayTrapLiteAlert Run key
+    event: {TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\RelayTrapLiteAlert', Details: 'powershell -w hidden -f C:\ProgramData\RelayTrap\TrapWatch.ps1'}
+  - name: Defender exclusion for the ScreenConnect install folder
+    event: {TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths\C:\Program Files (x86)\ScreenConnect Client (2588ef5c15954b10)\ConnectWiseControl_temp', Details: 'DWORD (0x00000000)'}
+  - name: Defender exclusion for Windows Temp
+    event: {TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths\C:\Windows\Temp', Details: 'DWORD (0x00000000)'}
+no_match:
+  - name: Defender exclusion for a database folder
+    event: {TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths\D:\SQLData', Details: 'DWORD (0x00000000)'}
+  - name: ordinary Run key value
+    event: {TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\OneDrive', Details: 'C:\Program Files\Microsoft OneDrive\OneDrive.exe /background'}

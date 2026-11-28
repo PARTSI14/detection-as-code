@@ -1,0 +1,13 @@
+# Scripted SOAP POST to the N-central Legacy API endpoint
+match:
+  - name: exploit client user agent
+    event: {cs-method: POST, cs-uri-stem: /dms/services/ServerUI, cs-user-agent: python-requests/2.31.0, c-ip: 157.20.241.16}
+no_match:
+  - name: browser session to the admin UI
+    event: {cs-method: POST, cs-uri-stem: /dms/services/ServerUI, cs-user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", c-ip: 10.0.4.20}
+  - name: python client on a different endpoint
+    event: {cs-method: POST, cs-uri-stem: /dms2/services2/ServerMMS2, cs-user-agent: python-requests/2.31.0, c-ip: 10.0.4.20}
+known_false_negative:
+  - name: exploit with a browser user agent
+    reason: "The user agent is trivial to change. The body-based WAF rule and the process rule on the appliance do not depend on it."
+    event: {cs-method: POST, cs-uri-stem: /dms/services/ServerUI, cs-user-agent: "Mozilla/5.0 (X11; Linux x86_64)", c-ip: 157.20.241.16}

@@ -1,0 +1,32 @@
+title: ScreenConnect - Client Installer Fetched to Windows Temp and Installed (SCKit Rogue Client)
+id: 1d208338-932e-4336-ab8d-5fd2a151ce45
+status: experimental
+description: |
+  Detects the rogue-client step of the SCKit campaign against MSP ScreenConnect environments (November 2026):
+  a pushed command downloads /Bin/ScreenConnect.ClientSetup.msi into C:\Windows\Temp (saved as sc.msi) and installs it
+  silently, adding a second ScreenConnect client that reports to the attacker's relay.
+references:
+  - https://threatdefence.com/article/connectwise-screenconnect-rmm-plus-extension-msp-attack-hunting
+  - https://fieldeffect.com/blog/sckit-campaign-targets-msp-screenconnect-environments
+author: Stelios Partsinevelos
+date: 2026-11-28
+tags:
+  - attack.command-and-control
+  - attack.t1219.002
+  - attack.initial-access
+  - attack.t1199
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_fetch:
+    CommandLine|contains|all:
+      - 'ScreenConnect.ClientSetup.msi'
+      - '\Windows\Temp\'
+  selection_install:
+    Image|endswith: '\msiexec.exe'
+    CommandLine|contains: '\Windows\Temp\sc.msi'
+  condition: 1 of selection_*
+falsepositives:
+  - MSP deployment scripts that stage their own ScreenConnect installer in Windows Temp (check that the relay host in the install command is yours)
+level: high

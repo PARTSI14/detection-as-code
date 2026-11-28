@@ -1,0 +1,32 @@
+title: RMM Attacks on MSPs (Nov 2026) - Connection to Reported Attacker Infrastructure
+id: bf2661e0-47b4-4241-83d0-1060b3e07ffd
+status: experimental
+description: |
+  IOC rule. Detects connections to addresses reported in the N-central 4EverAble2Shell campaign
+  (payload staging, XXE staging, mining pools) and the ScreenConnect SCKit campaign (rogue relay, secondary C2).
+  IP indicators age quickly; review this list and remove stale entries.
+references:
+  - https://www.hivepro.com/threat-advisory/n-able-n-central-exploit-chains-give-attackers-root-and-system-access
+  - https://socradar.io/blog/4everable2shell-at-a-glance/
+  - https://threatdefence.com/article/connectwise-screenconnect-rmm-plus-extension-msp-attack-hunting
+  - https://fieldeffect.com/blog/sckit-campaign-targets-msp-screenconnect-environments
+author: Stelios Partsinevelos
+date: 2026-11-28
+tags:
+  - attack.command-and-control
+  - attack.t1071.001
+logsource:
+  category: firewall
+detection:
+  selection:
+    dst_ip:
+      - '157.20.241.16'
+      - '5.231.45.175'
+      - '139.99.69.109'
+      - '79.76.51.56'
+      - '185.99.255.28'
+      - '155.94.150.39'
+  condition: selection
+falsepositives:
+  - Reassigned or shared hosting addresses after the campaigns end
+level: high

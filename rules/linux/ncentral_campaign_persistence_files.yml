@@ -1,0 +1,34 @@
+title: N-able N-central Campaign - Miner Persistence and Hidden Staging Folder
+id: 8771429c-0e86-4a59-a68b-51f3aece53d3
+status: experimental
+description: |
+  Detects the persistence and staging files reported after 4EverAble2Shell exploitation: the xvd systemd
+  unit, the xvd cron file and the hidden ".xvd" miner folder in /tmp or /var/tmp. Names are cheap to change,
+  so pair this with the behavioural rules (web application spawning a shell, miner command line).
+references:
+  - https://www.hivepro.com/threat-advisory/n-able-n-central-exploit-chains-give-attackers-root-and-system-access
+  - https://socradar.io/blog/4everable2shell-at-a-glance/
+author: Stelios Partsinevelos
+date: 2026-11-28
+tags:
+  - attack.persistence
+  - attack.t1543.002
+  - attack.t1053.003
+  - attack.stealth
+  - attack.t1564.001
+logsource:
+  category: file_event
+  product: linux
+detection:
+  selection_persistence:
+    TargetFilename:
+      - '/etc/systemd/system/xvd.service'
+      - '/etc/cron.d/xvd'
+  selection_staging:
+    TargetFilename|startswith:
+      - '/tmp/.xvd'
+      - '/var/tmp/.xvd'
+  condition: 1 of selection_*
+falsepositives:
+  - Unlikely; the names are campaign-specific
+level: critical

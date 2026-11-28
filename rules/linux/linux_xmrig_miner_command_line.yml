@@ -1,0 +1,32 @@
+title: Linux - XMRig Cryptominer Command Line
+id: b50df0d2-7c54-47b9-b352-6c6ff5e8e08b
+status: experimental
+description: |
+  Detects XMRig-style miners by their command-line options (pool URL scheme, donate level, rig id).
+  In the N-central 4EverAble2Shell campaign the miner ran with "--rig-id nc_" and "--donate-level 1"
+  and was limited to half the CPU cores to stay quiet. Generic: also catches other miner deployments
+  on servers.
+references:
+  - https://www.hivepro.com/threat-advisory/n-able-n-central-exploit-chains-give-attackers-root-and-system-access
+  - https://socradar.io/blog/4everable2shell-at-a-glance/
+author: Stelios Partsinevelos
+date: 2026-11-28
+tags:
+  - attack.impact
+  - attack.t1496.001
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_image:
+    Image|endswith: '/xmrig'
+  selection_options:
+    CommandLine|contains:
+      - 'stratum+tcp://'
+      - 'stratum+ssl://'
+      - '--donate-level'
+      - '--rig-id'
+  condition: 1 of selection_*
+falsepositives:
+  - Authorised mining (very unusual on a production server)
+level: high

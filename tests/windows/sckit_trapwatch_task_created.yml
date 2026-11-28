@@ -1,0 +1,11 @@
+# SCKit TrapWatch scheduled task (Security 4698)
+match:
+  - name: TrapWatch task by name
+    event: {EventID: 4698, TaskName: '\TrapWatch', TaskContent: '<Exec><Command>powershell.exe</Command><Arguments>-w hidden -f C:\ProgramData\RelayTrap\TrapWatch.ps1</Arguments></Exec>'}
+  - name: renamed task that still runs RelayTrap
+    event: {EventID: 4698, TaskName: '\Microsoft\Windows\Maintenance\Updater', TaskContent: '<Arguments>-f C:\ProgramData\RelayTrap\TrapWatch.ps1</Arguments>'}
+no_match:
+  - name: normal scheduled task
+    event: {EventID: 4698, TaskName: '\Microsoft\Windows\Defrag\ScheduledDefrag', TaskContent: '<Command>%windir%\system32\defrag.exe</Command>'}
+  - name: TrapWatch mentioned in a different event (task deleted)
+    event: {EventID: 4699, TaskName: '\TrapWatch', TaskContent: ''}

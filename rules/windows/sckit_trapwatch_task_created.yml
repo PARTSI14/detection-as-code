@@ -1,0 +1,28 @@
+title: SCKit - TrapWatch Scheduled Task Created
+id: 647eeb1a-2aae-4a75-a619-3b7e45b3b058
+status: experimental
+description: |
+  Detects creation of the TrapWatch scheduled task (Security event 4698), which SCKit uses to rerun
+  C:\ProgramData\RelayTrap\TrapWatch.ps1 as SYSTEM about every 10 seconds and reinstall the rogue client.
+references:
+  - https://threatdefence.com/article/connectwise-screenconnect-rmm-plus-extension-msp-attack-hunting
+  - https://fieldeffect.com/blog/sckit-campaign-targets-msp-screenconnect-environments
+author: Stelios Partsinevelos
+date: 2026-11-28
+tags:
+  - attack.persistence
+  - attack.t1053.005
+logsource:
+  product: windows
+  service: security
+detection:
+  selection_event:
+    EventID: 4698
+  selection_task:
+    TaskName|contains: 'TrapWatch'
+  selection_content:
+    TaskContent|contains: 'RelayTrap'
+  condition: selection_event and (selection_task or selection_content)
+falsepositives:
+  - Unlikely; the names are campaign-specific
+level: critical

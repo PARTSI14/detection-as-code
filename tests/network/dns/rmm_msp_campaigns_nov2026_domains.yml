@@ -1,0 +1,11 @@
+# DNS queries for reported SCKit domains (IOC rule)
+match:
+  - name: loader delivery domain
+    event: {query: ns.mo7sen.dev, src_ip: 10.0.3.44}
+  - name: dynamic DNS C2
+    event: {query: soxnewwork.homedns.org, src_ip: 10.0.3.44}
+no_match:
+  - name: ConnectWise itself
+    event: {query: control.connectwise.com, src_ip: 10.0.3.44}
+  - name: other host on the same dynamic DNS provider
+    event: {query: myhomelab.homedns.org, src_ip: 10.0.3.44}
