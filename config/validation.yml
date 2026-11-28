@@ -1,18 +1,13 @@
 # sigma check configuration
-# All validators run. Exclusions are documented one by one, with the reason.
+# All validators run, except the ones listed below with the reason.
 validators:
   - all
+  # ATT&CK tags are validated by scripts/coverage.py instead, against the
+  # official Enterprise AND ICS ATT&CK v20.1 data. pySigma's attacktag
+  # validator only knows Enterprise ATT&CK, so it rejects valid ICS tags
+  # (e.g. attack.t0881, attack.inhibit-response-function).
+  - -attacktag
 exclusions:
   # php2shell_upload_filename_with_php_code: the "\?" is intentional.
   # It matches a literal "<?php" / "<?=" in the upload filename, not a wildcard.
   97da85a1-3cb9-4318-beb8-36e3e71eeab0: escaped_wildcard
-
-  # ICS rules from sandworm-ukraine-grid-ics-attacks.
-  # Their tags come from ATT&CK for ICS v20.1 (T0869, T0871, T0881, T0894, T0895,
-  # T1692.001, inhibit-response-function, impair-process-control).
-  # pySigma's attacktag validator only knows Enterprise ATT&CK, so it reports them
-  # as invalid. All of them were checked against the ICS ATT&CK v20.1 STIX data.
-  1c6382b3-5681-4b91-b848-5789eb54485f: attacktag  # industroyer2_process_renamed_mz
-  a7c22ff8-7c50-4ebd-a4c9-0b3d84a41090: attacktag  # vbs_from_removable_or_iso_drive_runs_batch
-  916ca752-88d4-46b4-afa3-2ebad72610a3: attacktag  # microscada_scilc_do_execution
-  7238b66f-3b5c-462b-9126-77e8afbf725a: attacktag  # zeek_iec104_from_unexpected_host
