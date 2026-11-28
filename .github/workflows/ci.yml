@@ -22,9 +22,39 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: requirements.txt
 
       - name: Install toolchain
         run: pip install -r requirements.txt
 
       - name: Validate rules (fail on any error or issue)
         run: sigma check --validation-config config/validation.yml --fail-on-issues rules/
+
+  convert:
+    name: Convert to SPL, KQL and Elastic
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-convert.txt
+
+      - name: Install conversion toolchain
+        run: pip install -r requirements-convert.txt
+
+      - name: Convert rules and write report
+        run: python scripts/convert.py
+
+      - name: Upload queries and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: converted-queries
+          path: build/
+          if-no-files-found: error
