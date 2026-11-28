@@ -1,0 +1,9 @@
+# Rule 1: SSH enabled through the VAMI REST API
+match:
+  - name: SSH turned on
+    event: {cs-method: PUT, cs-uri-stem: /rest/appliance/access/ssh}
+no_match:
+  - name: SSH state only read
+    event: {cs-method: GET, cs-uri-stem: /rest/appliance/access/ssh}
+  - name: other VAMI setting changed
+    event: {cs-method: PUT, cs-uri-stem: /rest/appliance/access/shell}

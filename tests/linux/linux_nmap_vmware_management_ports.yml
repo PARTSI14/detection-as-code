@@ -1,0 +1,13 @@
+# Rule 9: nmap scan of VMware management ports
+match:
+  - name: scan of vmdir and VAMI ports
+    event: {Image: /usr/bin/nmap, CommandLine: "nmap -Pn -p 2012,5480,9080 10.10.20.0/24"}
+no_match:
+  - name: scan of web ports only
+    event: {Image: /usr/bin/nmap, CommandLine: "nmap -p 80,443 10.10.20.5"}
+  - name: same ports, different tool
+    event: {Image: /usr/bin/nc, CommandLine: "nc -zv 10.10.20.5 5480"}
+known_false_positive:
+  - name: port list is a plain substring match
+    reason: "'2012' also matches inside other numbers, here a 2012 directory in the output path"
+    event: {Image: /usr/bin/nmap, CommandLine: "nmap -p 443 -oN /srv/audit/2012/scan.txt 10.10.20.5"}

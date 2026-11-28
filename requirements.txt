@@ -1,3 +1,6 @@
 # Pinned so every CI run uses the same toolchain
+# Used by the validate and test jobs
 sigma-cli==4.0.1
 pySigma==2.1.2
+pySigma-backend-sqlite==2.2.0
+PyYAML>=6

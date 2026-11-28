@@ -10,7 +10,7 @@ One repository for all the Sigma rules from my detection engineering projects, r
 |---|---|---|
 | 1. Validate | `sigma check` with every validator turned on. Any error or issue fails the build | ✅ done |
 | 2. Convert | Every rule converted to Splunk SPL, Microsoft Sentinel KQL (ASIM) and Elastic Lucene (ECS). Report in the job summary, queries as a build artifact | ✅ done |
-| 3. Unit test | Each rule has sample logs that **must** trigger it and logs that **must not** | ⏳ next |
+| 3. Unit test | Each rule has sample logs that **must** trigger it and logs that **must not**. Rules are executed for real with the pySigma SQLite backend | 🔄 13 / 37 rules |
 | 4. ATT&CK coverage | Navigator layer and coverage table generated from the rule tags | ⏳ planned |
 
 ## Rules
@@ -41,6 +41,8 @@ config/
   conversion-expected.yml    which targets each rule must keep converting to
 scripts/
   convert.py                 converts every rule and writes the report
+  run_tests.py               runs every rule against its sample events
+tests/                       one test file per rule, same path as the rule
 .github/workflows/
   ci.yml                     the pipeline
 ```
@@ -51,6 +53,9 @@ scripts/
 # Stage 1: validate
 pip install -r requirements.txt
 sigma check --validation-config config/validation.yml --fail-on-issues rules/
+
+# Stage 3: unit tests (same environment as stage 1)
+python scripts/run_tests.py
 
 # Stage 2: convert (use a separate virtual environment, see below)
 pip install -r requirements-convert.txt
@@ -77,6 +82,37 @@ Download the queries from the latest run: **Actions → latest run → Artifacts
 - Windows and Zeek rules use the ECS pipelines (`ecs_windows`, `ecs_zeek_beats`).
 - To bring the Sentinel coverage up, the custom log sources need their own table mappings (e.g. a custom table for ESXi `shell.log`). This is on the roadmap.
 
+## Unit tests
+
+Every rule gets a test file at the same path under `tests/`. Each case is a small set of log events:
+
+```yaml
+match:                    # must trigger the rule
+  - name: SSH turned on
+    event: {cs-method: PUT, cs-uri-stem: /rest/appliance/access/ssh}
+no_match:                 # look-alike benign activity, must NOT trigger
+  - name: SSH state only read
+    event: {cs-method: GET, cs-uri-stem: /rest/appliance/access/ssh}
+known_false_positive:     # triggers today but should not: a documented limit
+  - name: host suffix match is too loose
+    reason: "endswith 'slack.com' also matches notslack.com"
+    event: {cs-host: notslack.com, c-uri: "https://notslack.com/api/conversations.history"}
+```
+
+The runner converts each rule to SQL with the [pySigma SQLite backend](https://github.com/SigmaHQ/pySigma-backend-sqlite), loads the case's events into an in-memory SQLite table and executes the query. So the test exercises the real rule logic, including correlation rules. Fieldless keyword rules (ESXi `shell.log`, vCenter SSO) match against the event's `message` field.
+
+`known_false_positive` cases keep rule limits visible. If someone fixes the rule, that case stops matching and the test fails with a note to move it to `no_match`, so the documentation cannot go stale.
+
+**Found by the tests so far**
+
+| Rule | Limit |
+|---|---|
+| `proxy_slack_api_from_server` | `endswith: 'slack.com'` also matches look-alike domains (`notslack.com`). Changing it to `'.slack.com'` breaks detection of calls to the bare `slack.com` host, which the tests also caught. The fix needs both conditions. |
+| `esxi_shell_ssh_key_or_vmfs_staging` | `'/.a'` matches any dot-folder starting with `a` on a datastore (e.g. `.archive`). |
+| `linux_nmap_vmware_management_ports` | Port numbers are plain substrings, so `2012` also matches inside paths or other numbers. |
+
+The runner was checked by breaking rules on purpose (removing a filter, changing a method, tightening a domain): every change made the expected tests fail.
+
 ## Validation policy
 
 All validators run, and the build fails on any issue, not just on errors. An exception must be added to [`config/validation.yml`](config/validation.yml) for one rule ID at a time, with a comment that explains why. Current exceptions:
@@ -89,7 +125,8 @@ All validators run, and the build fails on any issue, not just on errors. An exc
 - [x] Collect rules and validate them in CI
 - [x] Convert to SPL, KQL and Elastic, and publish the output as build artifacts
 - [ ] Map the custom log sources (Zeek, vCenter, ESXi, web) for Sentinel KQL
-- [ ] Unit tests with true-positive and true-negative sample logs per rule
+- [x] Unit test runner and tests for the 13 vCenter rules
+- [ ] Tests for the remaining 24 rules, then make tests mandatory (`--require-all`)
 - [ ] ATT&CK Navigator layer generated in CI
 - [ ] Port the KQL detections from [connectwise-m365-kql-detections](https://github.com/PARTSI14/connectwise-m365-kql-detections) to Sigma
 

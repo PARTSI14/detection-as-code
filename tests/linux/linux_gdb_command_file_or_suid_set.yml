@@ -1,0 +1,15 @@
+# Rule 4: gdb command file, or SUID set on a shell-capable binary
+match:
+  - name: gdb runs a command file (Mandiant chain)
+    event: {Image: /usr/bin/gdb, CommandLine: "gdb -p 1 --command=/tmp/x.gdb"}
+  - name: SUID bit on /bin/env
+    event: {Image: /usr/bin/chmod, CommandLine: "chmod u+s /bin/env"}
+  - name: numeric SUID mode on bash
+    event: {Image: /bin/chmod, CommandLine: "chmod 4755 /bin/bash"}
+no_match:
+  - name: normal permissions on a script
+    event: {Image: /usr/bin/chmod, CommandLine: "chmod 755 /opt/app/run.sh"}
+  - name: SUID on a non-shell binary
+    event: {Image: /usr/bin/chmod, CommandLine: "chmod u+s /opt/app/helper"}
+  - name: interactive gdb session
+    event: {Image: /usr/bin/gdb, CommandLine: "gdb ./a.out"}

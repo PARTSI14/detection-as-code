@@ -1,0 +1,9 @@
+# Rule 2: SSO account matching sps-*@vsphere.local
+match:
+  - name: actor-created local admin
+    event: {message: "Created user sps-7f3a@vsphere.local and added to group Administrators"}
+no_match:
+  - name: normal administrator login
+    event: {message: "User administrator@vsphere.local logged in"}
+  - name: sps prefix in another domain
+    event: {message: "User sps-reports@corp.example logged in"}

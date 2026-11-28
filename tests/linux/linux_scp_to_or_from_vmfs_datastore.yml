@@ -1,0 +1,9 @@
+# Rule 13: scp to or from an ESXi VMFS datastore
+match:
+  - name: pull a VM disk off ESXi
+    event: {Image: /usr/bin/scp, CommandLine: "scp root@10.10.30.11:/vmfs/volumes/ds1/.a/ntds.dit /tmp/"}
+no_match:
+  - name: scp of a normal file
+    event: {Image: /usr/bin/scp, CommandLine: "scp backup.tgz admin@10.10.40.2:/srv/backup/"}
+  - name: local listing of a datastore
+    event: {Image: /bin/ls, CommandLine: "ls /vmfs/volumes/ds1"}

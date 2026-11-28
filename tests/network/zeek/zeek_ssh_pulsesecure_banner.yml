@@ -1,0 +1,7 @@
+# Rule 12: SSH banner spoofing Pulse Secure
+match:
+  - name: BEARBONES banner
+    event: {server: "SSH-2.0-pulsesecure_23345", client: "SSH-2.0-OpenSSH_9.6", id.resp_p: 53}
+no_match:
+  - name: normal OpenSSH server
+    event: {server: "SSH-2.0-OpenSSH_8.8", client: "SSH-2.0-OpenSSH_9.6", id.resp_p: 22}

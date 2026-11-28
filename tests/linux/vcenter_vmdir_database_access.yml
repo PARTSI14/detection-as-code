@@ -1,0 +1,11 @@
+# Rule 3: vmdir database accessed by a process other than vmdird
+match:
+  - name: database copied for exfiltration
+    event: {Image: /usr/bin/cp, CommandLine: "cp /storage/db/vmware-vmdir/data.mdb /tmp/d"}
+  - name: database archived
+    event: {Image: /usr/bin/tar, CommandLine: "tar czf /tmp/x.tgz /storage/db/vmware-vmdir/data.mdb"}
+no_match:
+  - name: vmdird itself
+    event: {Image: /usr/lib/vmware-vmdir/sbin/vmdird, CommandLine: "/usr/lib/vmware-vmdir/sbin/vmdird -f /storage/db/vmware-vmdir/data.mdb"}
+  - name: unrelated file in the same folder tree
+    event: {Image: /usr/bin/ls, CommandLine: "ls -l /storage/db/vmware-vmdir/"}

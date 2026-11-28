@@ -1,0 +1,17 @@
+# Rule 10: ESXi shell.log - SSH key added, VMFS browser tool, hidden staging folder
+match:
+  - name: SSH key planted for root
+    event: {message: "shell[2101]: [root]: echo ssh-ed25519 AAAA... >> /etc/ssh/keys-root/authorized_keys"}
+  - name: vmfs_browser reads a guest disk
+    event: {message: "shell[2101]: [root]: python vmfs_browser.py /vmfs/volumes/ds1/dc01/dc01-flat.vmdk"}
+  - name: hidden .a staging folder on a datastore
+    event: {message: "shell[2101]: [root]: mkdir /vmfs/volumes/ds1/.a"}
+no_match:
+  - name: routine datastore listing
+    event: {message: "shell[2101]: [root]: ls /vmfs/volumes/ds1/dc01"}
+  - name: service restart
+    event: {message: "shell[2101]: [root]: /etc/init.d/hostd restart"}
+known_false_positive:
+  - name: hidden folder check is a loose substring match
+    reason: "'/.a' matches any dot-folder that starts with 'a' on a datastore, e.g. a .archive folder"
+    event: {message: "shell[2101]: [root]: ls /vmfs/volumes/ds1/.archive"}

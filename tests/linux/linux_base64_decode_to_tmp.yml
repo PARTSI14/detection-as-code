@@ -1,0 +1,11 @@
+# Rule 5: base64 decoded into /tmp
+match:
+  - name: short flag, output into /tmp
+    event: {Image: /usr/bin/base64, CommandLine: "base64 -d /tmp/p.b64 > /tmp/p"}
+  - name: long flag inside a shell one-liner
+    event: {Image: /bin/sh, CommandLine: "sh -c echo f0VMRgIB | base64 --decode > /tmp/.x"}
+no_match:
+  - name: encoding, not decoding
+    event: {Image: /usr/bin/base64, CommandLine: "base64 /tmp/report.txt"}
+  - name: decoding outside /tmp
+    event: {Image: /usr/bin/base64, CommandLine: "base64 -d cert.b64 > /etc/ssl/cert.pem"}

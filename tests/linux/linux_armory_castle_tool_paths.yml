@@ -1,0 +1,11 @@
+# Rule 8: campaign tool paths reported by Mandiant (pure IOC rule)
+match:
+  - name: BONESAW binary run from /tmp/123
+    event: {Image: /tmp/123, CommandLine: "/tmp/123 -t 10.10.20.5"}
+  - name: binary disguised as VMware Tools
+    event: {Image: /usr/bin/vmtoolscs, CommandLine: /usr/bin/vmtoolscs}
+no_match:
+  - name: real VMware Tools daemon
+    event: {Image: /usr/bin/vmtoolsd, CommandLine: "/usr/bin/vmtoolsd"}
+  - name: similar-looking path in /tmp
+    event: {Image: /tmp/1234, CommandLine: /tmp/1234}

