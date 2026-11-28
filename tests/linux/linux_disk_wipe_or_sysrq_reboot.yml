@@ -4,6 +4,10 @@ match:
     event: {Image: /usr/bin/shred, CommandLine: "shred -n 1 -z /dev/sda"}
   - name: dd random data over a virtual disk
     event: {Image: /bin/dd, CommandLine: "dd if=/dev/random of=/dev/vda bs=1M"}
+  - name: dd zeros over a disk (was a known false negative, fixed 2026-11-28)
+    event: {Image: /bin/dd, CommandLine: "dd if=/dev/zero of=/dev/sda bs=1M"}
+  - name: dd urandom over an NVMe disk
+    event: {Image: /usr/bin/dd, CommandLine: "dd if=/dev/urandom of=/dev/nvme0n1 bs=4M"}
   - name: forced reboot through sysrq
     event: {Image: /bin/sh, CommandLine: "sh -c echo b > /proc/sysrq-trigger"}
 no_match:
@@ -11,7 +15,7 @@ no_match:
     event: {Image: /usr/bin/shred, CommandLine: "shred -u /tmp/old_key.pem"}
   - name: dd writes an image to a file
     event: {Image: /bin/dd, CommandLine: "dd if=/dev/zero of=/srv/swapfile bs=1M count=1024"}
-known_false_negative:
-  - name: dd with /dev/urandom
-    reason: "the dd selection only looks for if=/dev/random; if=/dev/zero or if=/dev/urandom over a disk is missed"
-    event: {Image: /bin/dd, CommandLine: "dd if=/dev/zero of=/dev/sda bs=1M"}
+  - name: dd write benchmark to /dev/null
+    event: {Image: /bin/dd, CommandLine: "dd if=/dev/zero of=/dev/null bs=1M count=1000"}
+  - name: dd backup of a disk to a file
+    event: {Image: /bin/dd, CommandLine: "dd if=/dev/sda of=/backup/sda.img bs=4M"}

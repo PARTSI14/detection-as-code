@@ -1,15 +1,15 @@
 # Rule 11: server calling the Slack API endpoints used for C2 (LAZYBONES)
 match:
-  - name: reads commands from a channel
+  - name: reads commands from a channel (bare slack.com host)
     event: {cs-host: slack.com, c-uri: "https://slack.com/api/conversations.history?channel=C01"}
-  - name: uploads stolen data
+  - name: uploads stolen data (subdomain)
     event: {cs-host: files.slack.com, c-uri: "https://files.slack.com/api/files.getUploadURLExternal"}
 no_match:
   - name: other Slack API method
     event: {cs-host: slack.com, c-uri: "https://slack.com/api/chat.postMessage"}
   - name: same path on another domain
     event: {cs-host: example.com, c-uri: "https://example.com/api/conversations.history"}
-known_false_positive:
-  - name: host suffix match is too loose
-    reason: "endswith 'slack.com' also matches look-alike domains such as notslack.com; use '.slack.com' or an exact match"
+  - name: look-alike domain (was a known false positive, fixed 2026-11-28)
     event: {cs-host: notslack.com, c-uri: "https://notslack.com/api/conversations.history"}
+  - name: slack.com inside another domain name
+    event: {cs-host: slack.com.evil.example, c-uri: "https://slack.com.evil.example/api/conversations.history"}

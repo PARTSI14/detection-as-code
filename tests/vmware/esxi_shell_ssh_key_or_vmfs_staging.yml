@@ -13,5 +13,5 @@ no_match:
     event: {message: "shell[2101]: [root]: /etc/init.d/hostd restart"}
 known_false_positive:
   - name: hidden folder check is a loose substring match
-    reason: "'/.a' matches any dot-folder that starts with 'a' on a datastore, e.g. a .archive folder"
+    reason: "Accepted: '/.a' matches any dot-folder starting with 'a' on a datastore. Tightening it to '/.a/' would miss the 'mkdir .../.a' that creates the staging folder. Dot-folders on VMFS datastores are rare, so the noise is low."
     event: {message: "shell[2101]: [root]: ls /vmfs/volumes/ds1/.archive"}

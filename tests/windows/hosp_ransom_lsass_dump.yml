@@ -11,5 +11,5 @@ no_match:
     event: {Image: 'C:\Windows\System32\rundll32.exe', CommandLine: 'rundll32.exe shell32.dll,Control_RunDLL desk.cpl'}
 known_false_negative:
   - name: procdump by PID
-    reason: "the procdump selection needs the word 'lsass' in the command line; dumping by PID (procdump -ma 624) is missed"
+    reason: "Accepted: the command line does not show that PID 624 is lsass, and flagging every 'procdump -ma <PID>' would fire on normal application dumps. Covered properly by a process-access rule (Sysmon event 10, TargetImage lsass.exe), which needs a different log source."
     event: {Image: 'C:\Tools\procdump64.exe', CommandLine: 'procdump64.exe -accepteula -ma 624 C:\ProgramData\l.dmp'}

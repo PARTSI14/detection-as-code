@@ -11,6 +11,7 @@ references:
   - https://attack.mitre.org/techniques/T1685/
 author: Stelios Partsinevelos
 date: 2026-11-21
+modified: 2026-11-28
 tags:
   - attack.impact
   - attack.t1489
@@ -29,7 +30,10 @@ detection:
   selection_action:
     CommandLine|contains:
       - 'stop'
-      - 'config'
+      # 'sc config' only when the service is disabled. Plain 'config' also
+      # matched routine changes such as start= auto (found by unit tests).
+      - 'start= disabled'
+      - 'start=disabled'
       - '/im'
       - '/f'
   selection_target:

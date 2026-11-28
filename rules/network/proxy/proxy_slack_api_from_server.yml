@@ -10,20 +10,25 @@ references:
   - https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-vsphere
 author: Stelios Partsinevelos
 date: 2026-11-22
+modified: 2026-11-28
 tags:
   - attack.command-and-control
   - attack.t1102.002
 logsource:
   category: proxy
 detection:
-  selection_host:
-    cs-host|endswith: 'slack.com'
+  # Exact host or a real subdomain. A bare endswith 'slack.com' also matched
+  # look-alike domains such as notslack.com (found by unit tests).
+  selection_host_exact:
+    cs-host: 'slack.com'
+  selection_host_subdomain:
+    cs-host|endswith: '.slack.com'
   selection_uri:
     c-uri|contains:
       - '/api/conversations.history'
       - '/api/files.getUploadURLExternal'
       - '/api/files.completeUploadExternal'
-  condition: selection_host and selection_uri
+  condition: 1 of selection_host_* and selection_uri
 falsepositives:
   - Legitimate Slack bots or integrations running on servers (allow-list by source host)
 level: high

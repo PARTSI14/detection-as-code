@@ -10,7 +10,7 @@ One repository for all the Sigma rules from my detection engineering projects, r
 |---|---|---|
 | 1. Validate | `sigma check` with every validator turned on (ATT&CK tags are checked in stage 4). Any error or issue fails the build | ✅ done |
 | 2. Convert | Every rule converted to Splunk SPL, Microsoft Sentinel KQL (ASIM) and Elastic Lucene (ECS). Report in the job summary, queries as a build artifact | ✅ done |
-| 3. Unit test | Each rule has sample logs that **must** trigger it and logs that **must not**. Rules are executed for real with the pySigma SQLite backend. A rule without tests fails the build | ✅ 37 / 37 rules, 149 cases |
+| 3. Unit test | Each rule has sample logs that **must** trigger it and logs that **must not**. Rules are executed for real with the pySigma SQLite backend. A rule without tests fails the build | ✅ 37 / 37 rules, 158 cases |
 | 4. ATT&CK coverage | Every tag checked against ATT&CK v20.1 (Enterprise **and** ICS); Navigator layers and a coverage table per tactic generated on every commit | ✅ done |
 
 ## Rules
@@ -118,16 +118,22 @@ The runner converts each rule to SQL with the [pySigma SQLite backend](https://g
 
 `known_false_positive` and `known_false_negative` cases keep rule limits visible. If someone fixes the rule, the case flips and the test fails with a note to move it to `no_match` or `match`, so the documentation cannot go stale.
 
-**Found by the tests so far**
+**Found by the tests, and what happened next**
 
-| Rule | Limit |
-|---|---|
-| `proxy_slack_api_from_server` | `endswith: 'slack.com'` also matches look-alike domains (`notslack.com`). Changing it to `'.slack.com'` breaks detection of calls to the bare `slack.com` host, which the tests also caught. The fix needs both conditions. |
-| `esxi_shell_ssh_key_or_vmfs_staging` | `'/.a'` matches any dot-folder starting with `a` on a datastore (e.g. `.archive`). |
-| `linux_nmap_vmware_management_ports` | Port numbers are plain substrings, so `2012` also matches inside paths or other numbers. |
-| `hosp_ransom_stop_backup_av_db_services` | `config` plus `sql` also matches routine service configuration (`sc config MSSQLSERVER start= auto`). |
-| `hosp_ransom_lsass_dump` | **Missed attack:** procdump by PID (`procdump -ma 624`) has no `lsass` in the command line. |
-| `linux_disk_wipe_or_sysrq_reboot` | **Missed attack:** `dd` from `/dev/zero` or `/dev/urandom` over a disk; the rule only looks for `/dev/random`. |
+The tests found six limits in rules that had already passed validation. Four were fixed. When a rule was fixed, its `known_*` case failed with a note to move it, exactly as designed, and the case now guards the fix as a normal `match` / `no_match` test. Two were accepted, with the reason recorded in the test file.
+
+| Rule | Limit found | Outcome |
+|---|---|---|
+| `proxy_slack_api_from_server` | `endswith: 'slack.com'` also matched look-alike domains (`notslack.com`). The obvious fix, `'.slack.com'`, would have missed the bare `slack.com` host that LAZYBONES calls, which the tests also caught. | ✅ Fixed: exact `slack.com` **or** `*.slack.com` |
+| `linux_nmap_vmware_management_ports` | `2012` matched as a plain substring, so paths and other numbers fired. | ✅ Fixed: ports must appear in the `-p` list (regex) |
+| `hosp_ransom_stop_backup_av_db_services` | `config` + `sql` matched routine service changes (`sc config MSSQLSERVER start= auto`). | ✅ Fixed: only `start= disabled` |
+| `linux_disk_wipe_or_sysrq_reboot` | **Missed attack:** `dd` from `/dev/zero` or `/dev/urandom` over a disk. | ✅ Fixed: any random or zero source onto a disk device (not `/dev/null`) |
+| `hosp_ransom_lsass_dump` | **Missed attack:** procdump by PID (`procdump -ma 624`). | ⚖️ Accepted: the command line cannot show the PID is lsass. Needs a process-access rule (Sysmon event 10) on a different log source. |
+| `esxi_shell_ssh_key_or_vmfs_staging` | `'/.a'` matches any dot-folder starting with `a` on a datastore. | ⚖️ Accepted: tightening to `'/.a/'` would miss the `mkdir` that creates the staging folder. Low noise on VMFS. |
+
+The fixed rules carry `modified: 2026-11-28` and a comment that explains the change.
+
+**Regex semantics differ between SIEMs.** The test runner, Splunk (`regex`) and KQL (`matches regex`) search for the pattern anywhere in the field. Elasticsearch `regexp` queries on `keyword` fields must match the **whole** value, so the Lucene version of the nmap rule needs `.*` at both ends for such fields. The tests cannot see this difference, so check regex rules in Elastic before deployment.
 
 `zeek_iec104_from_unexpected_host` uses placeholder SCADA server addresses (`10.0.0.10`, `10.0.0.11`). Replace them with your own before deployment.
 
@@ -163,7 +169,8 @@ All validators run, and the build fails on any issue, not just on errors. An exc
 - [x] Convert to SPL, KQL and Elastic, and publish the output as build artifacts
 - [ ] Map the custom log sources (Zeek, vCenter, ESXi, web) for Sentinel KQL
 - [x] Unit tests for all 37 rules, mandatory for new rules (`--require-all`)
-- [ ] Fix the rule limits the tests found (and flip the `known_*` cases)
+- [x] Fix the rule limits the tests found: 4 fixed, 2 accepted with reasons
+- [ ] Process-access rule for LSASS (Sysmon event 10) to close the accepted procdump-by-PID gap
 - [x] ATT&CK tag check (Enterprise + ICS) and Navigator layers generated in CI
 - [ ] Port the KQL detections from [connectwise-m365-kql-detections](https://github.com/PARTSI14/connectwise-m365-kql-detections) to Sigma
 

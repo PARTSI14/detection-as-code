@@ -6,12 +6,12 @@ match:
     event: {Image: 'C:\Windows\System32\taskkill.exe', CommandLine: 'taskkill /f /im sqlservr.exe'}
   - name: sc disables Defender
     event: {Image: 'C:\Windows\System32\sc.exe', CommandLine: 'sc config WinDefend start= disabled'}
+  - name: sc disables VSS without the space
+    event: {Image: 'C:\Windows\System32\sc.exe', CommandLine: 'sc config VSS start=disabled'}
 no_match:
   - name: net stop of an unrelated service
     event: {Image: 'C:\Windows\System32\net.exe', CommandLine: 'net stop Spooler'}
   - name: sc queries a backup service
     event: {Image: 'C:\Windows\System32\sc.exe', CommandLine: 'sc query VeeamBackupSvc'}
-known_false_positive:
-  - name: DBA sets a SQL service to start automatically
-    reason: "'config' plus 'sql' also matches routine service configuration, not only disabling"
+  - name: DBA sets SQL to start automatically (was a known false positive, fixed 2026-11-28)
     event: {Image: 'C:\Windows\System32\sc.exe', CommandLine: 'sc config MSSQLSERVER start= auto'}

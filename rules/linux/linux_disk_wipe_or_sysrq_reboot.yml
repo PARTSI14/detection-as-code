@@ -10,6 +10,7 @@ references:
   - https://www.welivesecurity.com/2022/04/12/industroyer2-industroyer-reloaded/
 author: Stelios Partsinevelos
 date: 2026-11-22
+modified: 2026-11-28
 tags:
   - attack.impact
   - attack.t1561.002
@@ -26,14 +27,26 @@ detection:
       - '/dev/nvme'
       - '/dev/vd'
       - '/dev/dsk/'
-  selection_dd:
+  # dd from any random or zero source onto a disk device. The first version
+  # only looked for if=/dev/random and missed /dev/zero and /dev/urandom
+  # (found by unit tests).
+  dd_tool:
     Image|endswith: '/dd'
-    CommandLine|contains|all:
+  dd_source:
+    CommandLine|contains:
       - 'if=/dev/random'
-      - 'of=/dev/'
+      - 'if=/dev/urandom'
+      - 'if=/dev/zero'
+  dd_target:
+    CommandLine|contains:
+      - 'of=/dev/sd'
+      - 'of=/dev/nvme'
+      - 'of=/dev/vd'
+      - 'of=/dev/xvd'
+      - 'of=/dev/dsk/'
   selection_sysrq:
     CommandLine|contains: 'sysrq-trigger'
-  condition: 1 of selection_*
+  condition: 1 of selection_* or (dd_tool and dd_source and dd_target)
 falsepositives:
   - Secure decommissioning of disks (should be planned and done offline)
 level: critical
