@@ -48,8 +48,9 @@ jobs:
       - name: Install toolchain
         run: pip install -r requirements.txt
 
-      - name: Run unit tests
-        run: python scripts/run_tests.py
+      - name: Run unit tests (every rule must have tests)
+        run: python scripts/run_tests.py --require-all
+
   convert:
     name: Convert to SPL, KQL and Elastic
     needs: validate
@@ -78,4 +79,3 @@ jobs:
           name: converted-queries
           path: build/
           if-no-files-found: error
- 
