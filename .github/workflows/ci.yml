@@ -51,6 +51,54 @@ jobs:
       - name: Run unit tests (every rule must have tests)
         run: python scripts/run_tests.py --require-all
 
+  coverage:
+    name: ATT&CK tag check and coverage map
+    needs: validate
+    runs-on: ubuntu-latest
+    env:
+      ATTACK_VERSION: "20.1"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install toolchain
+        run: pip install -r requirements.txt
+
+      - name: Cache ATT&CK data
+        uses: actions/cache@v5
+        with:
+          path: build/attack-data
+          key: attack-stix-${{ env.ATTACK_VERSION }}
+
+      - name: Download ATT&CK v${{ env.ATTACK_VERSION }} (Enterprise and ICS)
+        run: |
+          mkdir -p build/attack-data
+          base=https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master
+          for d in enterprise-attack ics-attack; do
+            f="build/attack-data/$d-$ATTACK_VERSION.json"
+            [ -s "$f" ] || curl -sSfL "$base/$d/$d-$ATTACK_VERSION.json" -o "$f"
+          done
+
+      - name: Check tags and build coverage map
+        run: python scripts/coverage.py
+
+      - name: Upload Navigator layers and report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: attack-coverage
+          path: |
+            build/attack/
+            build/coverage-report.md
+          if-no-files-found: error
+
   convert:
     name: Convert to SPL, KQL and Elastic
     needs: validate
